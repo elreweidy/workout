@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=8">
+<link rel="stylesheet" href="style.css?v=9">
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -27,6 +27,7 @@
     </button>
     <div class="top-r">
       <button class="week-count" id="stats-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><span id="week-count"></span></button>
+      <button class="icon-btn q-btn" id="q-btn" aria-label="القرآن الكريم"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6.5C10 5 7.5 4.5 4 4.8v13c3.5-.3 6 .2 8 1.7 2-1.5 4.5-2 8-1.7v-13c-3.5-.3-6 .2-8 1.7z"/><path d="M12 6.5v13"/></svg></button>
       <button class="icon-btn" id="snd" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" class="fill"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
     </div>
     <div class="switcher" id="switcher" role="menu"></div>
@@ -60,6 +61,24 @@
   </div>
 </div>
 
+<!-- Quran -->
+<div class="sheet q-sheet" id="quran" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="q-title" dir="rtl" lang="ar">
+  <div class="sheet-card">
+    <div class="sheet-top"><h2 id="q-title">القرآن الكريم</h2><button class="pl-x" data-qclose aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="q-reciters" id="q-reciters"></div>
+    <div class="q-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="q-find" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off"></div>
+    <div class="sheet-body"><p class="q-note" id="q-note" hidden></p><ol class="q-list" id="q-list"></ol></div>
+  </div>
+</div>
+<div class="qbar" id="qbar" dir="rtl" lang="ar">
+  <div class="qb-prog" id="qb-prog"><i id="qb-fill"></i></div>
+  <button class="qb-play" id="qb-play" aria-label="تشغيل"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/></svg><i class="qb-spin" aria-hidden="true"></i></button>
+  <button class="qb-info" id="qb-info"><b id="qb-surah"></b><span><span id="qb-reciter"></span> <span class="qb-time" id="qb-time"></span></span></button>
+  <button class="qb-btn" data-q="prev" aria-label="السورة السابقة"><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M18 6l-8 6 8 6z"/></svg></button>
+  <button class="qb-btn" data-q="next" aria-label="السورة التالية"><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M6 6l8 6-8 6z"/></svg></button>
+  <button class="qb-btn" data-q="stop" aria-label="إيقاف"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7l10 10M17 7L7 17"/></svg></button>
+</div>
+
 <!-- Rest timer -->
 <div class="island" id="island" role="timer" aria-live="polite">
   <svg class="island-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ir-bg"/><circle cx="22" cy="22" r="19" class="ir-fg" id="ir-fg"/></svg>
@@ -71,12 +90,13 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="data.js?v=8"></script>
-<script src="gentle.js?v=8"></script>
-<script src="sfx.js?v=8"></script>
-<script src="figures.js?v=8"></script>
-<script src="poses.js?v=8"></script>
-<script src="app.js?v=8"></script>
+<script src="data.js?v=9"></script>
+<script src="gentle.js?v=9"></script>
+<script src="quran.js?v=9"></script>
+<script src="sfx.js?v=9"></script>
+<script src="figures.js?v=9"></script>
+<script src="poses.js?v=9"></script>
+<script src="app.js?v=9"></script>
 <script>
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

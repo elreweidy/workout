@@ -1,7 +1,7 @@
 /* Small synthesized sound effects (Web Audio, no files, no music). */
 const Sfx = (() => {
   const AC = window.AudioContext || window.webkitAudioContext;
-  let ctx = null, master = null, noiseBuf = null, on = true;
+  let ctx = null, master = null, noiseBuf = null, on = true, quiet = false;
 
   const init = () => {
     if (!AC) return null;
@@ -38,7 +38,7 @@ const Sfx = (() => {
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(o.vol || 0.1, t + dur * 0.35); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     s.connect(f).connect(g).connect(master); s.start(t); s.stop(t + dur + 0.03);
   };
-  const play = fn => { if (!on || !init()) return; try { fn(ctx.currentTime + 0.01); } catch (e) {} };
+  const play = fn => { if (!on || quiet || !init()) return; try { fn(ctx.currentTime + 0.01); } catch (e) {} };
 
   // Each finished set climbs one step up a pentatonic scale.
   const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.5];
@@ -61,6 +61,8 @@ const Sfx = (() => {
       noise(t + 0.5, 0.9, { from: 3000, to: 9000, vol: 0.035, q: 0.7 }); tone(2093, t + 0.6, 1, { vol: 0.035 });
     }),
     isOn: () => on,
+    // Silence everything while something more important (the Quran) is playing.
+    setQuiet: v => { quiet = !!v; },
     setOn: (v, quiet) => { if (quiet) { on = !!v; return; } if (!v) play(t => tone(520, t, 0.12, { type: 'triangle', vol: 0.12, f2: 330 })); on = !!v; if (on) play(t => tone(660, t, 0.12, { type: 'triangle', vol: 0.12, f2: 990 })); }
   };
 })();

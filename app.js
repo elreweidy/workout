@@ -17,7 +17,7 @@
       dayLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
       type: { warmup: 'Warm-up', main: 'Main', bonus: 'Accessory', abs: 'Core', core: 'Core', posture: 'Posture', stretch: 'Stretch' },
       today: 'Today', block: 'Block', start: 'Start workout', cont: 'Continue', done: 'Workout complete',
-      moves: n => n + ' exercises', mins: n => '~' + n + ' min', week: (a, b) => a + '/' + b + ' this week',
+      moves: n => n + ' exercises', mins: n => '~' + n + ' min', week: (a, b) => a + '/' + b,
       sets: 'sets', reps: 'reps', rest: 'rest', how: 'How to', back: 'Back', next: 'Next', finish: 'Finish',
       set: 'Set', restLbl: 'Rest', skip: 'Skip', restOver: 'Rest over — next set',
       complete: t => t + ' done. Strong work.',
@@ -38,7 +38,7 @@
       dayLong: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
       type: { warmup: 'إحماء', main: 'أساسي', bonus: 'إضافي', core: 'ثبات', posture: 'قوام', stretch: 'إطالة' },
       today: 'اليوم', block: '', start: 'ابدئي التمرين', cont: 'كمّلي التمرين', done: 'خلصتِ تمرين اليوم',
-      moves: n => n + ' تمارين', mins: n => 'حوالي ' + n + ' دقيقة', week: (a, b) => a + ' من ' + b + ' هذا الأسبوع',
+      moves: n => n + ' تمارين', mins: n => 'حوالي ' + n + ' دقيقة', week: (a, b) => a + '/' + b,
       sets: 'مجموعات', reps: 'العدد', rest: 'راحة', how: 'الطريقة', back: 'رجوع', next: 'التالي', finish: 'انتهيت',
       set: 'مجموعة', restLbl: 'راحة', skip: 'تخطّي', restOver: 'انتهت الراحة — يلا المجموعة الجاية',
       complete: () => 'برافو عليكِ! خلصتِ تمرين النهارده 🌸',
@@ -669,6 +669,144 @@
     toast(store.sound ? S.soundOn : S.soundOff); buzz(6);
   });
 
+  /* ── Quran player ────────────────────── */
+  // While a recitation plays, every app sound is silenced (vibration and on-screen cues stay),
+  // so nothing ever plays over the Quran.
+  const qa = new Audio(); qa.preload = 'none';
+  const Q = store.quran = Object.assign({ r: 'minshawi', s: 1, t: 0, used: false }, store.quran || {});
+  const qSheet = $('#quran');
+  const qRec = () => RECITERS.find(r => r.id === Q.r) || RECITERS[0];
+  const qHas = (r, s) => !r.files || !!r.files[s];
+  const qUrl = (r, s) => r.cdn ? r.cdn + String(s).padStart(3, '0') + '.mp3' : 'https://archive.org/download/' + r.ia + '/' + encodeURIComponent(r.files[s]);
+  const arN = n => String(n).replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c]);
+  const qTime = s => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60; return arN((h ? h + ':' + pad2(m) : m) + ':' + pad2(s % 60)); };
+  let qSrc = '', qSaveAt = 0;
+
+  const qLoad = (s, t) => {
+    const r = qRec(); if (!qHas(r, s)) return false;
+    Q.s = s; Q.t = t || 0; Q.used = true;
+    const u = qUrl(r, s);
+    if (qSrc !== u) { qa.src = u; qSrc = u; }
+    if (t) { const seek = () => { try { qa.currentTime = t; } catch (e) {} }; if (qa.readyState >= 1) seek(); else qa.addEventListener('loadedmetadata', seek, { once: true }); }
+    save(); qMeta(); return true;
+  };
+  const qPlay = (s, t) => {
+    if (s != null) { if (!qLoad(s, t)) return; }
+    else if (!qSrc && !qLoad(Q.s, Q.t)) return;
+    qSheet.classList.add('q-busy');
+    qa.play().catch(() => { toast('تعذّر تشغيل التلاوة — تأكد من الاتصال بالإنترنت'); qPaint(); });
+  };
+  const qStep = d => {
+    const r = qRec();
+    for (let s = Q.s + d; s >= 1 && s <= 114; s += d) if (qHas(r, s)) { qPlay(s, 0); return true; }
+    return false;
+  };
+  const qStop = () => {
+    qa.pause(); qa.removeAttribute('src'); qa.load(); qSrc = '';
+    Q.used = false; save(); Sfx.setQuiet(false); qPaint();
+  };
+  const qMeta = () => {
+    if (!('mediaSession' in navigator)) return;
+    try { navigator.mediaSession.metadata = new MediaMetadata({ title: 'سورة ' + SURAHS[Q.s - 1], artist: qRec().name, album: 'القرآن الكريم', artwork: [{ src: 'icons/icon-512.png', sizes: '512x512', type: 'image/png' }] }); } catch (e) {}
+  };
+  if ('mediaSession' in navigator) {
+    const ms = navigator.mediaSession, h = (a, f) => { try { ms.setActionHandler(a, f); } catch (e) {} };
+    h('play', () => qPlay()); h('pause', () => qa.pause());
+    h('previoustrack', () => qStep(-1)); h('nexttrack', () => qStep(1));
+    h('seekto', d => { if (d.seekTime != null) qa.currentTime = d.seekTime; });
+    h('seekbackward', () => { qa.currentTime = Math.max(0, qa.currentTime - 10); });
+    h('seekforward', () => { qa.currentTime = qa.currentTime + 10; });
+  }
+
+  const qPaint = () => {
+    const on = Q.used, playing = !qa.paused && !!qSrc;
+    document.body.classList.toggle('q-on', on);
+    document.body.classList.toggle('q-playing', playing);
+    $('#qbar').classList.toggle('show', on);
+    $('#qb-surah').textContent = 'سورة ' + SURAHS[Q.s - 1];
+    $('#qb-reciter').textContent = qRec().name + ' · ' + qRec().style;
+    $('#qb-play').setAttribute('aria-label', playing ? 'إيقاف مؤقت' : 'تشغيل');
+    if (!qa.duration) $('#qb-fill').style.transform = 'scaleX(0)';
+    document.querySelectorAll('#q-list .q-s').forEach(b => {
+      const s = +b.dataset.s, cur = Q.used && s === Q.s;
+      b.classList.toggle('cur', cur); b.classList.toggle('on', cur && playing);
+    });
+  };
+  const qNorm = t => String(t).replace(/[ً-ْٰ]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي')
+    .replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).trim();
+  const qRender = () => {
+    $('#q-reciters').innerHTML = RECITERS.map(r => '<button class="q-r' + (r.id === Q.r ? ' on' : '') + '" data-r="' + r.id + '"><b>' + esc(r.name) + '</b><span>' + esc(r.style) + '</span></button>').join('');
+    const r = qRec(), f = qNorm($('#q-find').value);
+    $('#q-note').textContent = r.note || '';
+    $('#q-note').hidden = !r.note;
+    $('#q-list').innerHTML = SURAHS.map((n, i) => {
+      const s = i + 1;
+      if (f && !qNorm(n).includes(f) && String(s) !== f) return '';
+      const ok = qHas(r, s);
+      return '<li><button class="q-s" data-s="' + s + '"' + (ok ? '' : ' disabled') + '><span class="q-n">' + arN(s) + '</span><b>' + n + '</b>' +
+        (ok ? '<span class="q-eq" aria-hidden="true"><i></i><i></i><i></i></span>' : '<span class="q-na">غير متوفرة</span>') + '</button></li>';
+    }).join('');
+    qPaint();
+  };
+  const openQuran = () => {
+    closeSwitcher(); qRender();
+    qSheet.classList.add('open'); qSheet.setAttribute('aria-hidden', 'false'); document.body.classList.add('playing');
+    Sfx.open(); buzz(8);
+    const cur = $('#q-list .q-s.cur'); if (cur) cur.scrollIntoView({ block: 'center' });
+  };
+  const closeQuran = () => {
+    if (!qSheet.classList.contains('open')) return;
+    qSheet.classList.remove('open'); qSheet.setAttribute('aria-hidden', 'true');
+    if (!player.classList.contains('open') && !sheet.classList.contains('open')) document.body.classList.remove('playing');
+    Sfx.close();
+  };
+
+  qa.addEventListener('play', () => { Sfx.setQuiet(true); qPaint(); });
+  qa.addEventListener('playing', () => { qSheet.classList.remove('q-busy'); $('#qbar').classList.remove('busy'); qPaint(); });
+  qa.addEventListener('waiting', () => $('#qbar').classList.add('busy'));
+  qa.addEventListener('pause', () => { Q.t = qa.currentTime || 0; save(); Sfx.setQuiet(false); qPaint(); });
+  qa.addEventListener('ended', () => { Q.t = 0; save(); if (!qStep(1)) { Sfx.setQuiet(false); qPaint(); } });
+  qa.addEventListener('error', () => { if (!qSrc) return; $('#qbar').classList.remove('busy'); Sfx.setQuiet(false); toast('تعذّر تحميل التلاوة — حاول مرة أخرى'); qPaint(); });
+  qa.addEventListener('timeupdate', () => {
+    const d = qa.duration || 0, t = qa.currentTime || 0;
+    $('#qb-fill').style.transform = 'scaleX(' + (d ? t / d : 0) + ')';
+    $('#qb-time').textContent = qTime(t) + (d && isFinite(d) ? ' / ' + qTime(d) : '');
+    if (Date.now() - qSaveAt > 5000) { qSaveAt = Date.now(); Q.t = t; save(); }
+    if ('mediaSession' in navigator && d && isFinite(d)) { try { navigator.mediaSession.setPositionState({ duration: d, position: Math.min(t, d), playbackRate: 1 }); } catch (e) {} }
+  });
+
+  $('#q-btn').addEventListener('click', e => { e.stopPropagation(); openQuran(); });
+  qSheet.addEventListener('click', e => {
+    if (e.target === qSheet || e.target.closest('[data-qclose]')) { closeQuran(); return; }
+    const rb = e.target.closest('[data-r]');
+    if (rb) {
+      if (rb.dataset.r === Q.r) return;
+      const was = !qa.paused; Q.r = rb.dataset.r; save(); Sfx.tap();
+      if (Q.used) {
+        if (qHas(qRec(), Q.s)) { qSrc = ''; was ? qPlay(Q.s, 0) : qLoad(Q.s, 0); }
+        else { qa.pause(); qSrc = ''; toast('هذه السورة غير متوفرة بصوت ' + qRec().name); }
+      }
+      qRender(); return;
+    }
+    const sb = e.target.closest('.q-s');
+    if (sb && !sb.disabled) {
+      const s = +sb.dataset.s;
+      if (s === Q.s && qSrc) { if (qa.paused) qPlay(); else qa.pause(); }
+      else qPlay(s, 0);
+      buzz(6);
+    }
+  });
+  $('#q-find').addEventListener('input', qRender);
+  $('#qbar').addEventListener('click', e => {
+    if (e.target.closest('#qb-play')) { if (qa.paused || !qSrc) qPlay(); else qa.pause(); return; }
+    const b = e.target.closest('[data-q]');
+    if (b) { const a = b.dataset.q; if (a === 'stop') qStop(); else qStep(a === 'next' ? 1 : -1); return; }
+    const pr = e.target.closest('#qb-prog');
+    if (pr && qa.duration) { const r = pr.getBoundingClientRect(); qa.currentTime = qa.duration * Math.min(1, Math.max(0, (r.right - e.clientX) / r.width)); return; }
+    if (e.target.closest('#qb-info')) openQuran();
+  });
+  qPaint();
+
   /* ── Events ──────────────────────────── */
   $('#brand').addEventListener('click', e => {
     e.stopPropagation();
@@ -722,6 +860,7 @@
   addEventListener('keydown', e => {
     const rtl = P.lang === 'ar' ? -1 : 1;
     const dir = e.key === 'ArrowRight' ? rtl : e.key === 'ArrowLeft' ? -rtl : 0;
+    if (qSheet.classList.contains('open')) { if (e.key === 'Escape') closeQuran(); return; }
     if (sheet.classList.contains('open')) { if (e.key === 'Escape') closeStats(); return; }
     if (player.classList.contains('open')) {
       if (e.key === 'Escape') closePlayer();
