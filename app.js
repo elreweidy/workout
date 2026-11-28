@@ -24,7 +24,9 @@
       restTitle: 'Rest', restSub: 'Muscle is built between sessions. Sleep, eat, walk.', upNext: 'Up next',
       breatheIn: 'Breathe in', breatheOut: 'Breathe out', note: '',
       video: 'Shorts', swap: 'Swap', swapTitle: 'Swap for an easier fit', original: 'Back to original',
-      swapped: n => 'Swapped to ' + n, noSwap: 'No other options for this one'
+      swapped: n => 'Swapped to ' + n, noSwap: 'No other options for this one',
+      kg: 'kg', weight: 'Weight', lastTime: w => 'Last time ' + w + ' kg', firstTime: 'First time — start light',
+      tryUp: w => 'Try ' + w + ' kg', perHand: 'per hand', bar: 'total on the bar', saveW: 'Done'
     },
     ar: {
       dayShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
@@ -62,10 +64,10 @@
 
   /* ── Storage ─────────────────────────── */
   const KEY = 'olympus_v3';
-  let store = { log: {}, swaps: {}, profile: 'olympus' };
+  let store = { log: {}, swaps: {}, wt: {}, profile: 'olympus' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.log) store = Object.assign(store, s, { swaps: s.swaps || {} });
+    if (s && s.log) store = Object.assign(store, s, { swaps: s.swaps || {}, wt: s.wt || {} });
     else { const old = JSON.parse(localStorage.getItem('olympus_v2')); if (old && old.log) for (const k in old.log) store.log['olympus|' + k] = old.log[k]; }
   } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
@@ -120,6 +122,23 @@
   };
   const ytUrl = e => 'https://www.youtube.com/results?search_query=' +
     encodeURIComponent((P.lang === 'ar' ? e.en + ' women' : e.name + ' proper form') + ' #shorts');
+
+  /* ── Weights (per exercise, per week) ── */
+  // Only loaded moves in the English program get a weight; bodyweight moves don't.
+  const weighted = e => { const L = P.lib[e.key]; return P.id === 'olympus' && !!L && !!L.equip && !/bodyweight/i.test(L.equip) && e.key !== 'deficit_pushup'; };
+  const wtStep = e => { const L = P.lib[e.key]; return L.inc || (/barbell|ez/i.test(L.equip) ? 2.5 : 2); };
+  const perHand = e => /dumbbells/i.test(P.lib[e.key].equip);
+  const wtHist = e => store.wt[P.id + '|' + e.key] || {};
+  const wtNow = e => wtHist(e)[wk];
+  const wtLast = e => { const h = wtHist(e), k = Object.keys(h).filter(x => x < wk).sort().pop(); return k ? h[k] : undefined; };
+  const wtShown = e => wtNow(e) !== undefined ? wtNow(e) : wtLast(e);
+  const fmtW = v => num(+(+v).toFixed(2));
+  const setWt = (e, v) => {
+    const k = P.id + '|' + e.key, h = store.wt[k] = store.wt[k] || {};
+    v = Math.max(0, Math.round(v * 4) / 4);
+    if (v > 0) h[wk] = v; else delete h[wk];
+    save();
+  };
 
   /* ── Profile ─────────────────────────── */
   const applyProfile = () => {
@@ -178,6 +197,10 @@
     if (!animate) { void g.offsetWidth; g.style.transition = ''; }
   };
 
+  const refreshCard = i => {
+    const e = DAYS[cur].ex[i], sp = document.querySelector('.card[data-i="' + i + '"] .spec'); if (!sp) return;
+    sp.innerHTML = num(e.sets) + ' × ' + esc(e.reps) + (weighted(e) && wtShown(e) ? ' · <b>' + fmtW(wtShown(e)) + ' ' + S.kg + '</b>' : '');
+  };
   const refreshProgress = () => {
     document.querySelectorAll('#rail .pill').forEach(b => { const i = b.querySelector('.pill-bar i'); if (i) i.style.transform = 'scaleX(' + dayProgress(+b.dataset.day) + ')'; });
     renderHeader();
@@ -232,7 +255,7 @@
         '<div class="thumb">' + fig(e) + '</div>' +
         '<div class="card-body">' +
           '<h3>' + esc(e.name) + '</h3>' +
-          '<p class="spec">' + num(e.sets) + ' × ' + esc(e.reps) + '</p>' +
+          '<p class="spec">' + num(e.sets) + ' × ' + esc(e.reps) + (weighted(e) && wtShown(e) ? ' · <b>' + fmtW(wtShown(e)) + ' ' + S.kg + '</b>' : '') + '</p>' +
           '<div class="segs">' + Array.from({ length: e.sets }, (_, k) => '<i' + (k < n ? ' class="on"' : '') + '></i>').join('') + '</div>' +
         '</div>' +
         '<span class="card-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' +
@@ -283,7 +306,7 @@
     const d = DAYS[cur], e = d.ex[i];
     const [prim, sec] = (e.t || '').split('|').map(s => s.trim());
     const last = i === d.ex.length - 1;
-    const opts = swapOptions(e), swapped = e.key !== e.orig;
+    const opts = swapOptions(e), swapped = e.key !== e.orig, W = weighted(e);
     return '<div class="pl-stage" id="pl-stage"><div class="pl-fig">' + fig(e, S.how + ' — ' + e.name) + '</div>' +
         '<div class="pl-tools">' +
           '<button class="chip" data-panel="how"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>' + S.how + '</button>' +
@@ -301,12 +324,19 @@
           }).join('') : '<p class="opt-none">' + S.noSwap + '</p>') +
           (swapped ? '<button class="opt opt-reset" data-swap="' + e.orig + '"><span class="opt-t"><b>' + S.original + '</b><span>' + esc(P.lib[e.orig].name) + '</span></span></button>' : '') +
         '</div>' : '') +
+        (W ? '<div class="pl-over pl-wt" id="pl-wt"><h3>' + S.weight + ' <span>· ' + (perHand(e) ? S.perHand : S.bar) + '</span></h3>' +
+          '<div class="wt-row"><button class="wt-b" data-wt="-1" aria-label="−">−</button>' +
+          '<div class="wt-val"><b id="wt-val">' + fmtW(wtShown(e) || 0) + '</b><span>' + S.kg + '</span></div>' +
+          '<button class="wt-b" data-wt="1" aria-label="+">+</button></div>' +
+          '<p class="wt-hint" id="wt-hint"></p>' +
+          '<button class="wt-done" data-panel="wt">' + S.saveW + '</button></div>' : '') +
       '</div>' +
       '<div class="pl-panel">' +
         '<div class="pl-meta"><span class="tag">' + (S.type[e.type] || '') + '</span><span class="pl-count">' + num(pad2(i + 1)) + ' / ' + num(pad2(d.ex.length)) + '</span></div>' +
         '<h2 id="pl-name">' + esc(e.name) + '</h2>' +
         '<p class="pl-target">' + esc(prim || '') + (sec ? ' <span>· ' + esc(sec) + '</span>' : '') + '</p>' +
-        '<div class="pl-spec"><div><b>' + num(e.sets) + '</b><span>' + S.sets + '</span></div><div><b>' + esc(num(e.reps)) + '</b><span>' + S.reps + '</span></div><div><b>' + (e.rest ? fmtTime(e.rest) : '—') + '</b><span>' + S.rest + '</span></div></div>' +
+        '<div class="pl-spec' + (W ? ' has-w' : '') + '"><div><b>' + num(e.sets) + '</b><span>' + S.sets + '</span></div><div><b>' + esc(num(e.reps)) + '</b><span>' + S.reps + '</span></div><div><b>' + (e.rest ? fmtTime(e.rest) : '—') + '</b><span>' + S.rest + '</span></div>' +
+          (W ? '<button class="w-tile" data-panel="wt"><b id="wt-tile">' + (wtShown(e) ? fmtW(wtShown(e)) : '+') + '</b><span>' + S.kg + '</span></button>' : '') + '</div>' +
         '<div class="pl-sets" id="pl-sets">' + Array.from({ length: e.sets }, (_, k) =>
           '<button class="set" data-set="' + k + '" aria-label="' + S.set + ' ' + (k + 1) + '"><span>' + num(k + 1) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg></button>').join('') + '</div>' +
         '<div class="pl-nav">' +
@@ -326,6 +356,13 @@
       if (!arr[k] && nextK < 0) nextK = k;
       b.classList.toggle('next', k === nextK);
     });
+    if (weighted(e) && $('#wt-val')) {
+      const v = wtShown(e), last = wtLast(e), step = wtStep(e);
+      $('#wt-val').textContent = fmtW(v || 0);
+      $('#wt-tile').textContent = v ? fmtW(v) : '+';
+      $('#wt-val').parentNode.classList.toggle('carried', wtNow(e) === undefined && !!last);
+      $('#wt-hint').innerHTML = last ? S.lastTime(fmtW(last)) + (wtNow(e) === undefined || wtNow(e) <= last ? ' · <button class="wt-up" data-wtset="' + (last + step) + '">' + S.tryUp(fmtW(last + step)) + '</button>' : '') : S.firstTime;
+    }
     $('#pl-bars').innerHTML = d.ex.map((x, k) => '<i class="' + (k === pi ? 'cur' : '') + '"><b style="transform:scaleX(' + Math.min(1, setsDone(cur, x) / x.sets) + ')"></b></i>').join('');
   };
 
@@ -501,8 +538,17 @@
     if (s) { if (toggleSet(+s.dataset.set)) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); } return; }
     const st = e.target.closest('[data-step]'); if (st) { stepPlayer(+st.dataset.step); return; }
     const sw = e.target.closest('[data-swap]'); if (sw) { setSwap(sw.dataset.swap); return; }
+    const wb = e.target.closest('[data-wt],[data-wtset]');
+    if (wb) {
+      const ex = DAYS[cur].ex[pi];
+      setWt(ex, wb.dataset.wtset ? +wb.dataset.wtset : (wtShown(ex) || 0) + (+wb.dataset.wt) * wtStep(ex));
+      syncPlayer(); refreshCard(pi); buzz(6);
+      const v = $('#wt-val'); v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump');
+      return;
+    }
     const pb = e.target.closest('[data-panel]');
     if (pb) {
+      if (pb.classList.contains('wt-done')) { const ex = DAYS[cur].ex[pi]; if (wtNow(ex) === undefined && wtLast(ex)) { setWt(ex, wtLast(ex)); syncPlayer(); refreshCard(pi); } }
       const id = 'pl-' + pb.dataset.panel, open = !$('#' + id).classList.contains('open');
       document.querySelectorAll('.pl-over').forEach(o => o.classList.toggle('open', open && o.id === id));
       document.querySelectorAll('[data-panel]').forEach(b => b.classList.toggle('on', open && b === pb));
