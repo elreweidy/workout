@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -65,6 +65,23 @@
 <div class="sheet q-sheet" id="quran" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="q-title" dir="rtl" lang="ar">
   <div class="sheet-card">
     <div class="sheet-top"><h2 id="q-title">القرآن الكريم</h2><button class="pl-x" data-qclose aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="q-now" id="q-now" hidden>
+      <div class="qn-title"><b id="qn-surah"></b><span id="qn-reciter"></span></div>
+      <div class="qn-seek"><i class="qn-ab" id="qn-ab"></i><input type="range" id="qn-range" min="0" max="1000" value="0" step="1" aria-label="موضع التلاوة"></div>
+      <div class="qn-times"><span id="qn-cur">٠:٠٠</span><span id="qn-dur">٠:٠٠</span></div>
+      <div class="qn-ctrl">
+        <button class="qn-b" data-qn="back" aria-label="رجوع ١٠ ثوانٍ"><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5"/></svg><small>١٠</small></button>
+        <button class="qn-b" data-qn="prev" aria-label="السورة السابقة"><svg class="flip fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 6v12M18 6l-8 6 8 6z"/></svg></button>
+        <button class="qn-play" data-qn="play" aria-label="تشغيل أو إيقاف"><svg class="i-play" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg><svg class="i-pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 5.5h3v13h-3zM13.5 5.5h3v13h-3z"/></svg></button>
+        <button class="qn-b" data-qn="next" aria-label="السورة التالية"><svg class="flip fill" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 6v12M6 6l8 6-8 6z"/></svg></button>
+        <button class="qn-b" data-qn="fwd" aria-label="تقديم ١٠ ثوانٍ"><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.4-5.7M20 4v4.5h-4.5"/></svg><small>١٠</small></button>
+      </div>
+      <div class="qn-opts">
+        <button class="qn-chip" data-qn="loop" id="qn-loop"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M17 3l3 3-3 3M4 11V9a3 3 0 0 1 3-3h13M7 21l-3-3 3-3M20 13v2a3 3 0 0 1-3 3H4"/></svg>تكرار السورة</button>
+        <button class="qn-chip" data-qn="ab" id="qn-abbtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v14M19 5v14M9 12h6"/></svg><span id="qn-abtxt">تكرار مقطع</span></button>
+        <button class="qn-chip" data-qn="rate" id="qn-rate">السرعة ١×</button>
+      </div>
+    </div>
     <div class="q-reciters" id="q-reciters"></div>
     <div class="q-search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/></svg><input id="q-find" type="search" placeholder="ابحث باسم السورة أو رقمها" autocomplete="off"></div>
     <div class="sheet-body"><p class="q-note" id="q-note" hidden></p><ol class="q-list" id="q-list"></ol></div>
@@ -90,13 +107,13 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="data.js?v=9"></script>
-<script src="gentle.js?v=9"></script>
-<script src="quran.js?v=9"></script>
-<script src="sfx.js?v=9"></script>
-<script src="figures.js?v=9"></script>
-<script src="poses.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="data.js?v=10"></script>
+<script src="gentle.js?v=10"></script>
+<script src="quran.js?v=10"></script>
+<script src="sfx.js?v=10"></script>
+<script src="figures.js?v=10"></script>
+<script src="poses.js?v=10"></script>
+<script src="app.js?v=10"></script>
 <script>
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

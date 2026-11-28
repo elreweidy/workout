@@ -673,7 +673,9 @@
   // While a recitation plays, every app sound is silenced (vibration and on-screen cues stay),
   // so nothing ever plays over the Quran.
   const qa = new Audio(); qa.preload = 'none';
-  const Q = store.quran = Object.assign({ r: 'minshawi', s: 1, t: 0, used: false }, store.quran || {});
+  const Q = store.quran = Object.assign({ r: 'minshawi', s: 1, t: 0, used: false, loop: false, rate: 1 }, store.quran || {});
+  let qAB = null, qDrag = false;          // passage loop {a, b} in seconds; slider being dragged
+  const RATES = [1, 1.25, 1.5, 0.75];
   const qSheet = $('#quran');
   const qRec = () => RECITERS.find(r => r.id === Q.r) || RECITERS[0];
   const qHas = (r, s) => !r.files || !!r.files[s];
@@ -686,7 +688,8 @@
     const r = qRec(); if (!qHas(r, s)) return false;
     Q.s = s; Q.t = t || 0; Q.used = true;
     const u = qUrl(r, s);
-    if (qSrc !== u) { qa.src = u; qSrc = u; }
+    if (qSrc !== u) { qa.src = u; qSrc = u; qAB = null; }
+    qa.loop = !!Q.loop; qa.defaultPlaybackRate = qa.playbackRate = Q.rate || 1;
     if (t) { const seek = () => { try { qa.currentTime = t; } catch (e) {} }; if (qa.readyState >= 1) seek(); else qa.addEventListener('loadedmetadata', seek, { once: true }); }
     save(); qMeta(); return true;
   };
@@ -727,6 +730,7 @@
     $('#qb-reciter').textContent = qRec().name + ' · ' + qRec().style;
     $('#qb-play').setAttribute('aria-label', playing ? 'إيقاف مؤقت' : 'تشغيل');
     if (!qa.duration) $('#qb-fill').style.transform = 'scaleX(0)';
+    qnSync();
     document.querySelectorAll('#q-list .q-s').forEach(b => {
       const s = +b.dataset.s, cur = Q.used && s === Q.s;
       b.classList.toggle('cur', cur); b.classList.toggle('on', cur && playing);
@@ -769,6 +773,8 @@
   qa.addEventListener('error', () => { if (!qSrc) return; $('#qbar').classList.remove('busy'); Sfx.setQuiet(false); toast('تعذّر تحميل التلاوة — حاول مرة أخرى'); qPaint(); });
   qa.addEventListener('timeupdate', () => {
     const d = qa.duration || 0, t = qa.currentTime || 0;
+    if (qAB && qAB.b != null && (t >= qAB.b || t < qAB.a - 1)) { qa.currentTime = qAB.a; return; }
+    qnTime();
     $('#qb-fill').style.transform = 'scaleX(' + (d ? t / d : 0) + ')';
     $('#qb-time').textContent = qTime(t) + (d && isFinite(d) ? ' / ' + qTime(d) : '');
     if (Date.now() - qSaveAt > 5000) { qSaveAt = Date.now(); Q.t = t; save(); }
@@ -797,6 +803,65 @@
     }
   });
   $('#q-find').addEventListener('input', qRender);
+
+  /* Now-playing panel: seek slider, skip, loop surah, loop a passage (A–B), speed. */
+  const qnRange = $('#qn-range');
+  const qnTime = () => {
+    const d = qa.duration && isFinite(qa.duration) ? qa.duration : 0, t = qa.currentTime || 0;
+    if (!qDrag) { qnRange.value = d ? Math.round(t / d * 1000) : 0; qnRange.style.setProperty('--p', (d ? t / d * 100 : 0) + '%'); $('#qn-cur').textContent = qTime(t); }
+    $('#qn-dur').textContent = d ? qTime(d) : '–:–';
+    const ab = $('#qn-ab');
+    if (qAB && d) { ab.hidden = false; ab.style.right = (qAB.a / d * 100) + '%'; ab.style.width = qAB.b != null ? ((qAB.b - qAB.a) / d * 100) + '%' : '3px'; }
+    else ab.hidden = true;
+  };
+  const qnSync = () => {
+    $('#q-now').hidden = !Q.used;
+    if (!Q.used) return;
+    $('#qn-surah').textContent = 'سورة ' + SURAHS[Q.s - 1];
+    $('#qn-reciter').textContent = qRec().name + ' · ' + qRec().style;
+    $('#qn-loop').classList.toggle('on', !!Q.loop);
+    $('#qn-abbtn').classList.toggle('on', !!qAB);
+    $('#qn-abtxt').textContent = !qAB ? 'تكرار مقطع' : qAB.b == null ? 'حدّد النهاية (' + qTime(qAB.a) + ')' : 'مقطع ' + qTime(qAB.a) + ' ← ' + qTime(qAB.b) + ' ✕';
+    $('#qn-rate').textContent = 'السرعة ' + arN(Q.rate || 1) + '×';
+    $('#q-now').classList.toggle('playing', !qa.paused && !!qSrc);
+    qnTime();
+  };
+  qnRange.addEventListener('input', () => {
+    qDrag = true;
+    const d = qa.duration || 0, v = +qnRange.value;
+    qnRange.style.setProperty('--p', v / 10 + '%');
+    $('#qn-cur').textContent = qTime(v / 1000 * d);
+  });
+  const qnCommit = () => {
+    if (!qDrag) return;
+    qDrag = false;
+    const d = qa.duration || 0;
+    if (!d) { if (!qSrc) qPlay(); return; }
+    const t = +qnRange.value / 1000 * d;
+    if (qAB && qAB.b != null && (t < qAB.a || t > qAB.b)) qAB = null;   // jumping outside the passage ends the passage loop
+    qa.currentTime = t; Q.t = t; save(); qnSync();
+  };
+  qnRange.addEventListener('change', qnCommit);
+  qnRange.addEventListener('pointerup', qnCommit);
+  qnRange.addEventListener('touchend', qnCommit);
+  $('#q-now').addEventListener('click', e => {
+    const b = e.target.closest('[data-qn]'); if (!b) return;
+    const a = b.dataset.qn, t = qa.currentTime || 0;
+    if (a === 'play') { if (qa.paused || !qSrc) qPlay(); else qa.pause(); }
+    else if (a === 'prev' || a === 'next') qStep(a === 'next' ? 1 : -1);
+    else if (a === 'back' || a === 'fwd') { if (!qSrc) return; qa.currentTime = Math.max(0, Math.min((qa.duration || 1e9) - 0.5, t + (a === 'fwd' ? 10 : -10))); }
+    else if (a === 'loop') { Q.loop = !Q.loop; qa.loop = Q.loop; save(); toast(Q.loop ? 'السورة هتتكرر' : 'بعد السورة هتشتغل اللي بعدها'); }
+    else if (a === 'rate') { Q.rate = RATES[(RATES.indexOf(Q.rate || 1) + 1) % RATES.length]; qa.defaultPlaybackRate = qa.playbackRate = Q.rate; save(); }
+    else if (a === 'ab') {
+      if (!qSrc) return;
+      if (!qAB) { qAB = { a: t, b: null }; toast('تم تحديد البداية — اضغط تاني عند نهاية المقطع'); }
+      else if (qAB.b == null) {
+        if (t > qAB.a + 1) { qAB.b = t; qa.currentTime = qAB.a; toast('المقطع هيتكرر — اضغط تاني للإلغاء'); }
+        else toast('النهاية لازم تكون بعد البداية');
+      } else { qAB = null; toast('تم إلغاء تكرار المقطع'); }
+    }
+    Sfx.tap(); buzz(6); qnSync(); qnTime();
+  });
   $('#qbar').addEventListener('click', e => {
     if (e.target.closest('#qb-play')) { if (qa.paused || !qSrc) qPlay(); else qa.pause(); return; }
     const b = e.target.closest('[data-q]');
