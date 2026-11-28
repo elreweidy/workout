@@ -57,17 +57,17 @@
     fseat(100, { an: { a: [78, 82] }, af: { a: [102, 98] } }),
     fseat(100, { an: { a: [-4, 6] }, af: { a: [184, 174] } })
   ]});
-  D('db_fly', { hl: ['torso'], eq: [{ k: 'pad', static: true, e0: 14, e1: 10 }, { k: 'db', ang: 0 }], f: [
+  D('db_fly', { dir: 'down', hl: ['torso'], eq: [{ k: 'pad', static: true, e0: 14, e1: 10 }, { k: 'db', ang: 0 }], f: [
     S(flat, { la: { ua: [1, 1], fa: [1, 1] }, an: { a: [-88, -98] }, af: { a: [-88, -98] } }),
     S(flat, { la: { ua: [0.45, 0.45], fa: [0.45, 0.45] }, an: { a: [96, 92] }, af: { a: [96, 92] } })
   ]});
-  D('db_incline_fly', { hl: ['torso'], eq: [{ k: 'pad', static: true, seat: 26, e0: 4, e1: 8 }, { k: 'db', ang: -30 }], f: [
+  D('db_incline_fly', { dir: 'down', hl: ['torso'], eq: [{ k: 'pad', static: true, seat: 26, e0: 4, e1: 8 }, { k: 'db', ang: -30 }], f: [
     S(inclineBase, { la: { ua: [1, 1], fa: [1, 1] }, an: { a: [-70, -80] }, af: { a: [-70, -80] } }),
     S(inclineBase, { la: { ua: [0.45, 0.45], fa: [0.45, 0.45] }, an: { a: [110, 100] }, af: { a: [110, 100] } })
   ]});
   // Push-up family: toes pinned, hands planted by IK, straight body line.
   const plank = (t, hand, o = {}) => S({ h: [100, 100], t, ln: { a: [t + 180, t + 180] }, lf: { a: [t + 180, t + 180] }, pn: 70, pf: 70, anc: ['toN', 32, 137], an: hand, af: hand }, o);
-  D('deficit_pushup', { hl: ['torso', 'ua'], eq: [{ k: 'box', static: true, x: 118, y: 128, w: 22, h: 10 }], f: [
+  D('deficit_pushup', { dir: 'down', hl: ['torso', 'ua'], eq: [{ k: 'box', static: true, x: 118, y: 128, w: 22, h: 10 }], f: [
     plank(-27, [123, 127]),
     plank(-10, [123, 127], { eb: [1, 1] })
   ]});
@@ -75,11 +75,11 @@
     S(flat, { an: { a: [52, -95] }, af: { a: [52, -95] } }),
     S(flat, { an: { a: [-92, -90] }, af: { a: [-92, -90] } })
   ]});
-  D('ez_skull', { hl: ['fa'], eq: [{ k: 'pad', static: true, e0: 14, e1: 10 }, { k: 'ez' }], f: [
+  D('ez_skull', { dir: 'down', hl: ['fa'], eq: [{ k: 'pad', static: true, e0: 14, e1: 10 }, { k: 'ez' }], f: [
     S(flat, { an: { a: [-105, -102] }, af: { a: [-105, -102] } }),
     S(flat, { an: { a: [-105, 155] }, af: { a: [-105, 155] } })
   ]});
-  D('db_oh_tri', { hl: ['fa'], eq: [{ k: 'db', side: 'n', ang: 0 }], f: [
+  D('db_oh_tri', { dir: 'down', hl: ['fa'], eq: [{ k: 'db', side: 'n', ang: 0 }], f: [
     stand(100, { an: { a: [-84, -92] }, af: { a: [-84, -92] } }),
     stand(100, { an: { a: [-80, 95] }, af: { a: [-80, 95] } })
   ]});
@@ -93,10 +93,12 @@
   ]});
 
   /* ── PULL ─────────────────────────────── */
-  D('bb_deadlift', { hl: ['th', 'torso'], eq: [{ k: 'bb' }], move: [1.0, 1.3], f: [
-    { h: [72, 96], t: -25, ln: [100, AY], lf: [97, AY], an: [104, 125], af: [104, 125] },
-    stand(98, { an: { a: [90, 90] }, af: { a: [90, 90] } })
-  ]});
+  const dlFloor = { h: [72, 96], t: -25, ln: [100, AY], lf: [97, AY], an: [104, 125], af: [104, 125] };
+  const dlKnee  = { h: [80, 80], t: -30, ln: [100, AY], lf: [97, AY], an: [104, 104], af: [104, 104] };
+  const dlTop   = { h: [97, 74], t: -88, ln: [100, AY], lf: [97, AY], an: [103.5, 79.5], af: [103.5, 79.5] };
+  D('bb_deadlift', { hl: ['th', 'torso'], eq: [{ k: 'bb' }], ghost: 2, path: 'wrN',
+    move: [0.6, 0.6, 0.8, 0.8], hold: [0.45, 0, 0.5, 0], kinds: ['con', 'con', 'ecc', 'ecc'], cw: [0.6, 0.95, 0.45, 0.8],
+    f: [dlFloor, dlKnee, dlTop, dlKnee] });
   D('pendlay_row', { hl: ['torso', 'ua'], eq: [{ k: 'bb' }], move: [0.6, 1.0], f: [
     { h: [72, 84], t: -5, ln: [100, AY], lf: [97, AY], an: [110, 125], af: [110, 125] },
     { h: [72, 84], t: -5, ln: [100, AY], lf: [97, AY], an: [99, 91], af: [99, 91], eb: [-1, -1] }
@@ -115,7 +117,7 @@
     S(oneArm, { an: { a: [92, 90] } }),
     S(oneArm, { an: [96, 86], eb: [-1, 1] })
   ]});
-  D('db_pullover', { hl: ['torso', 'ua'], eq: [{ k: 'pad', static: true, e0: 14, e1: 10 }, { k: 'db', side: 'n', ang: 0 }], f: [
+  D('db_pullover', { dir: 'down', hl: ['torso', 'ua'], eq: [{ k: 'pad', static: true, e0: 14, e1: 10 }, { k: 'db', side: 'n', ang: 0 }], f: [
     S(flat, { an: { a: [-85, -88] }, af: { a: [-85, -88] } }),
     S(flat, { an: { a: [172, 176] }, af: { a: [172, 176] } })
   ]});
@@ -173,7 +175,7 @@
     { h: [96, 76], t: -86, ln: [120, AY], lf: [58, 103], kb: [-1, -1], pf: 200, an: { a: [92, 90] }, af: { a: [92, 90] } },
     { h: [92, 104], t: -80, ln: [120, AY], lf: [58, 103], kb: [-1, -1], pf: 200, an: { a: [92, 90] }, af: { a: [92, 90] } }
   ]});
-  D('heel_goblet', { hl: ['th'], eq: [{ k: 'wedge', static: true, x: 92 }, { k: 'db', side: 'n', ang: 90, at: 'wrN', off: [2, 0] }], move: [1.2, 1.0], f: [
+  D('heel_goblet', { dir: 'down', hl: ['th'], eq: [{ k: 'wedge', static: true, x: 92 }, { k: 'db', side: 'n', ang: 90, at: 'wrN', off: [2, 0] }], move: [1.2, 1.0], f: [
     { h: [100, 72], t: -88, ln: [101, 131], lf: [98, 131], pn: 12, pf: 12, an: { r: [60, -110] }, af: { r: [60, -110] } },
     { h: [93, 112], t: -74, ln: [101, 131], lf: [98, 131], pn: 12, pf: 12, an: { r: [60, -110] }, af: { r: [60, -110] } }
   ]});
@@ -185,17 +187,31 @@
     stand(80, { an: { a: [92, 90] }, af: { a: [92, 90] } }),
     { h: [100, 104], t: -86, ln: [123, AY], lf: [72, 131], kb: [-1, -1], pf: 150, an: { a: [92, 90] }, af: { a: [92, 90] } }
   ]});
-  D('db_reverse_lunge', { hl: ['th'], eq: [{ k: 'db', ang: 0 }], f: [
+  D('db_reverse_lunge', { dir: 'down', hl: ['th'], eq: [{ k: 'db', ang: 0 }], f: [
     stand(110, { an: { a: [92, 90] }, af: { a: [92, 90] } }),
     { h: [96, 104], t: -86, ln: [113, AY], lf: [66, 131], kb: [-1, -1], pf: 150, an: { a: [92, 90] }, af: { a: [92, 90] } }
   ]});
-  D('bb_rdl', { hl: ['th', 'torso'], eq: [{ k: 'bb' }], f: [
-    stand(100, { an: { a: [90, 90] }, af: { a: [90, 90] } }),
-    { h: [77, 80], t: -30, ln: [101, AY], lf: [98, AY], an: { a: [96, 96] }, af: { a: [96, 96] } }
+  const rdlTop = stand(100, { an: [102.5, 79.8], af: [102.5, 79.8] });
+  const rdlBot = { h: [76, 80], t: -28, ln: [101, AY], lf: [98, AY], an: [103, 106], af: [103, 106] };
+  D('bb_rdl', { dir: 'down', hl: ['th', 'torso'], eq: [{ k: 'bb' }], hold: [0.45, 0.2], f: [rdlTop, rdlBot] });
+  D('db_rdl', { dir: 'down', hl: ['th', 'torso'], eq: [{ k: 'db', ang: 0 }], hold: [0.45, 0.2], f: [rdlTop, rdlBot] });
+
+  // Goblet squat: dumbbell held at the chest, torso tall, knees travel forward over the toes,
+  // heels flat, hips sink straight down between the heels.
+  const gobArms = { an: { r: [60, -110] }, af: { r: [60, -110] } };
+  D('goblet_squat', { dir: 'down', hl: ['th'], eq: [{ k: 'db', side: 'n', ang: 90, at: 'wrN', off: [2, 0] }], hold: [0.45, 0.25], f: [
+    S(gobArms, { h: [99, 73], t: -88, ln: [103, AY], lf: [100, AY] }),
+    S(gobArms, { h: [90, 110], t: -64, ln: [103, AY], lf: [100, AY] })
   ]});
-  D('db_rdl', { hl: ['th', 'torso'], eq: [{ k: 'db', ang: 0 }], f: [
-    stand(100, { an: { a: [90, 90] }, af: { a: [90, 90] } }),
-    { h: [77, 80], t: -30, ln: [101, AY], lf: [98, AY], an: { a: [96, 96] }, af: { a: [96, 96] } }
+  // Dumbbells at the sides: more forward lean, arms hang straight, weights stay over mid-foot.
+  D('db_squat', { dir: 'down', hl: ['th'], eq: [{ k: 'db', ang: 0 }], hold: [0.45, 0.25], f: [
+    stand(100, { an: { a: [92, 90] }, af: { a: [92, 90] } }),
+    { h: [86, 108], t: -58, ln: [103, AY], lf: [100, AY], an: { a: [90, 90] }, af: { a: [90, 90] } }
+  ]});
+  // Split squat: feet stay put; the body drops straight down until the back knee nearly touches.
+  D('split_squat', { dir: 'down', hl: ['th'], eq: [{ k: 'db', ang: 0 }], hold: [0.4, 0.25], f: [
+    { h: [96, 79], t: -87, ln: [119, AY], lf: [70, 131], kb: [-1, -1], pf: 150, an: { a: [92, 90] }, af: { a: [92, 90] } },
+    { h: [95, 106], t: -84, ln: [119, AY], lf: [70, 131], kb: [-1, -1], pf: 150, an: { a: [92, 90] }, af: { a: [92, 90] } }
   ]});
   const thrust = { ln: [128, AY], lf: [124, AY] };
   D('bb_hip_thrust', { hl: ['th'], eq: [{ k: 'box', static: true, x: 14, y: 106, w: 44 }, { k: 'bb', at: 'H', off: [0, -12] }], f: [
@@ -306,7 +322,7 @@
     S(quad, { lf: { a: [172, 172] } }),
     S(quad, { lf: { a: [196, 196] } })
   ]});
-  D('g_wall_pushup', { hl: ['torso', 'ua'], eq: [{ k: 'wall', static: true, x: 168 }], f: [
+  D('g_wall_pushup', { dir: 'down', hl: ['torso', 'ua'], eq: [{ k: 'wall', static: true, x: 168 }], f: [
     { h: [100, 80], t: -68, ln: { a: [112, 112] }, lf: { a: [112, 112] }, pn: 8, pf: 8, anc: ['anN', 84, 133], an: [166, 44], af: [166, 44], eb: [1, 1] },
     { h: [100, 80], t: -58, ln: { a: [122, 122] }, lf: { a: [122, 122] }, pn: 18, pf: 18, anc: ['anN', 84, 131], an: [166, 44], af: [166, 44], eb: [1, 1] }
   ]});
@@ -324,7 +340,7 @@
     fseat(100, { an: [101, 62], af: [99, 62], eb: [1, -1] }),
     fseat(100, { an: [100.5, 62], af: [99.5, 62], eb: [1, -1], sy: 1 })
   ]});
-  D('g_chair_squat', { hl: ['th'], eq: [{ k: 'chair', static: true, x: 52, y: 106, dir: 1, back: true }], f: [
+  D('g_chair_squat', { dir: 'down', hl: ['th'], eq: [{ k: 'chair', static: true, x: 52, y: 106, dir: 1, back: true }], f: [
     stand(102, { an: { a: [92, 88] }, af: { a: [92, 88] } }),
     { h: [86, 100], t: -62, ln: [104, AY], lf: [101, AY], an: { a: [8, 4] }, af: { a: [8, 4] } }
   ]});

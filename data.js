@@ -330,19 +330,19 @@ const LIB = {
     cue: "Shorter than a barbell — easy in a small room."
   },
   db_goblet_squat: {
-    name: "Goblet Squat", equip: "Dumbbell", fig: 'heel_goblet', inc: 2,
+    name: "Goblet Squat", equip: "Dumbbell", fig: 'goblet_squat', inc: 2,
     tEn: "Quads & Glutes",
     steps: ["Hold one dumbbell vertically against your chest, feet shoulder-width.", "Sit down between your heels, chest tall.", "Drive up through the whole foot."],
     cue: "Elbows inside the knees at the bottom."
   },
   db_squat: {
-    name: "Dumbbell Squat (at sides)", equip: "Dumbbells", fig: 'heel_goblet', inc: 2,
+    name: "Dumbbell Squat (at sides)", equip: "Dumbbells", fig: 'db_squat', inc: 2,
     tEn: "Quads & Glutes",
     steps: ["Dumbbells hanging at your sides, feet shoulder-width.", "Squat down with a tall chest until thighs are parallel.", "Stand up through the whole foot."],
     cue: "Lets you go heavier than a goblet squat once grip allows."
   },
   db_split_squat: {
-    name: "Dumbbell Split Squat", equip: "Dumbbells", fig: 'db_reverse_lunge', inc: 2,
+    name: "Dumbbell Split Squat", equip: "Dumbbells", fig: 'split_squat', inc: 2,
     tEn: "Quads & Glutes | Balance",
     steps: ["Take a long stride stance, dumbbells at your sides.", "Drop the back knee straight down toward the floor.", "Push through the front foot. Finish all reps, then switch."],
     cue: "Feet stay planted — no stepping, perfect for tight spaces."
@@ -414,13 +414,13 @@ const LIB = {
     cue: "Upper arms stay still — only the forearms move."
   },
   db_sumo_squat: {
-    name: "Dumbbell Sumo Squat", equip: "Dumbbell", fig: 'heel_goblet', inc: 2,
+    name: "Dumbbell Sumo Squat", equip: "Dumbbell", fig: 'goblet_squat', inc: 2,
     tEn: "Glutes & Inner Thighs | Quads",
     steps: ["Wide stance, toes out, one dumbbell hanging between the legs.", "Sit straight down, knees pushing out.", "Stand up squeezing the glutes."],
     cue: "Chest tall, knees follow the toes."
   },
   db_front_squat: {
-    name: "Dumbbell Front Squat", equip: "Dumbbells", fig: 'heel_goblet', inc: 2,
+    name: "Dumbbell Front Squat", equip: "Dumbbells", fig: 'goblet_squat', inc: 2,
     tEn: "Quads | Glutes",
     steps: ["Rest two dumbbells on the front of your shoulders.", "Squat down with an upright torso.", "Drive up through the whole foot."],
     cue: "Elbows high so the dumbbells stay put."

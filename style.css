@@ -38,7 +38,7 @@ body[data-kind="rose"]  { --a1: #e5537f; --a2: #ff94b0; }
 body[data-kind="peach"] { --a1: #ee7a3c; --a2: #ffb27d; }
 body[data-kind="lilac"] { --a1: #8a63e8; --a2: #b9a0ff; }
 body[data-kind="mint"]  { --a1: #14a184; --a2: #5fd3b5; }
-body { transition: --a1 .7s ease, --a2 .7s ease; }
+body { --tint: color-mix(in srgb, var(--a1) 9%, #fff); transition: --a1 .7s ease, --a2 .7s ease; }
 
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { background: var(--bg); }
@@ -437,3 +437,9 @@ body.playing .island.show { transform: translate(-50%, 0); }
   .sheet.open .sheet-card { opacity: 1; }
 }
 @media (max-width: 370px) { .week-count { padding: 6px 10px; font-size: 12px; } }
+
+/* ── Figure: effort colour + weight path ── */
+.fig-svg.playing .fig-live .fig.hl, .fig-svg.playing .fig-live .fig-torso.hl { stroke: var(--hlc, var(--a1)); fill: var(--hlc, var(--a1)); }
+.fig-svg.playing .fig-live .fig.far.hl { stroke: var(--hlcf, var(--a1)); }
+.fig-path { fill: none; stroke: var(--a1); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 0.1 5; opacity: .45; }
+.thumb .fig-trace { display: none; }

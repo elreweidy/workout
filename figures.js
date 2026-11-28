@@ -262,27 +262,63 @@ const Figures = (() => {
   };
 
   /* ── Timeline ── */
-  // Each keyframe is held briefly, then eased into the next one; the loop returns to the start.
+  // Two-frame lifts play with a real tempo: a strong lift, a squeeze, a slow controlled lowering
+  // and a short pause. spec.dir = 'down' when the first move (f0 → f1) is the lowering.
+  // Other specs (holds, rhythmic moves, multi-phase lifts) use their own move/hold timings.
+  const TEMPO = { con: 0.95, ecc: 1.75, top: 0.5, bot: 0.3 };
   const timeline = spec => {
-    const n = spec.f.length;
-    const move = spec.move || 1.1, hold = spec.hold == null ? 0.35 : spec.hold;
-    const seg = [];
-    for (let i = 0; i < n; i++) {
-      const m = Array.isArray(move) ? move[i % move.length] : move;
-      const hd = Array.isArray(hold) ? hold[i % hold.length] : hold;
-      seg.push({ from: i, to: (i + 1) % n, hold: hd, move: m });
+    const n = spec.f.length, seg = [];
+    const pick = (v, i, d) => v == null ? d : Array.isArray(v) ? v[i % v.length] : v;
+    if (n === 2 && spec.move == null) {
+      const down = spec.dir === 'down', k0 = down ? 'ecc' : 'con', k1 = down ? 'con' : 'ecc';
+      seg.push({ from: 0, to: 1, hold: pick(spec.hold, 0, down ? TEMPO.top : TEMPO.bot), move: TEMPO[k0], kind: k0 });
+      seg.push({ from: 1, to: 0, hold: pick(spec.hold, 1, down ? TEMPO.bot : TEMPO.top), move: TEMPO[k1], kind: k1 });
+      spec._cw = spec.cw || (down ? [0.35, 0.8] : [0.35, 1]);
+    } else {
+      for (let i = 0; i < n; i++) seg.push({ from: i, to: (i + 1) % n, hold: pick(spec.hold, i, 0.35), move: pick(spec.move, i, 1.1), kind: (spec.kinds || [])[i] || 'move' });
+      spec._cw = spec.cw || null;
     }
     return { seg, total: seg.reduce((t, s) => t + s.hold + s.move, 0) };
+  };
+  const easeEcc = k => -(Math.cos(Math.PI * k) - 1) / 2;   // gentler, steadier speed for the lowering
+  // How hard the target muscle is working (0..1): drives how strongly it's coloured.
+  const effort = (spec, a, b, e, kind, k) => {
+    const w = spec._cw; if (!w) return 1;
+    let c = w[a] + (w[b] - w[a]) * e;
+    if (kind === 'con') c += 0.3 * Math.sin(Math.PI * k);
+    return Math.min(1, Math.max(0, c));
   };
   const frameAt = (spec, tl, sec) => {
     let t = sec % tl.total;
     for (const s of tl.seg) {
-      if (t < s.hold) return spec.f[s.from];
+      if (t < s.hold) return { fr: spec.f[s.from], c: effort(spec, s.from, s.from, 0) };
       t -= s.hold;
-      if (t < s.move) return lerp(spec.f[s.from], spec.f[s.to], ease(t / s.move));
+      if (t < s.move) {
+        const k = t / s.move, e = s.kind === 'ecc' ? easeEcc(k) : ease(k);
+        return { fr: lerp(spec.f[s.from], spec.f[s.to], e), c: effort(spec, s.from, s.to, e, s.kind, k) };
+      }
       t -= s.move;
     }
-    return spec.f[0];
+    return { fr: spec.f[0], c: effort(spec, 0, 0, 0) };
+  };
+
+  // Faint dotted line showing where the weight should travel over one rep.
+  const trace = spec => {
+    if (spec.path === false || spec.f.length < 2) return '';
+    let key = spec.path, off = [0, 0];
+    if (!key) {
+      const e = (spec.eq || []).find(q => !q.static && /^(db|bb|ez|barF)$/.test(q.k));
+      if (!e) return '';
+      key = e.at || 'wrN'; if (e.off) off = e.off;
+    }
+    const tl = timeline(spec), pts = [];
+    for (let i = 0; i <= 60; i++) {
+      const J = solve(spec, frameAt(spec, tl, tl.total * i / 60).fr), q = J[key];
+      if (q) pts.push([q[0] + off[0], q[1] + off[1]]);
+    }
+    const xs = pts.map(q => q[0]), ys = pts.map(q => q[1]);
+    if (Math.max(Math.max(...xs) - Math.min(...xs), Math.max(...ys) - Math.min(...ys)) < 16) return '';
+    return '<polyline class="fig-path" points="' + pts.map(q => fmt(q[0]) + ',' + fmt(q[1])).join(' ') + '"/>';
   };
 
   const SPECS = {};
@@ -297,6 +333,7 @@ const Figures = (() => {
       '<ellipse cx="' + fmt((J0.anN[0] + J0.anF[0] + J0.H[0]) / 3) + '" cy="' + (GROUND + 1) + '" rx="46" ry="3.5" class="fig-shadow"/>' +
       line([vb[0] - 10, GROUND + 1.5], [vb[0] + vb[2] + 10, GROUND + 1.5], 1.5, 'fig-floor') +
       '<g class="fig-static">' + eqStatic(spec, J0) + '</g>' +
+      '<g class="fig-trace">' + trace(spec) + '</g>' +
       '<g class="fig-ghost">' + ghost + '</g>' +
       '<g class="fig-live">' + drawFigure(spec, J0, opts) + '</g></svg>';
   };
@@ -305,11 +342,34 @@ const Figures = (() => {
   const live = new Map();
   let raf = 0;
   const reduce = () => window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const rgb = str => {
+    str = String(str || '').trim();
+    const m = /^#([0-9a-f]{6})$/i.exec(str);
+    if (m) { const v = parseInt(m[1], 16); return [v >> 16, (v >> 8) & 255, v & 255]; }
+    const n = str.match(/[\d.]+/g);
+    return n && n.length >= 3 ? n.slice(0, 3).map(Number) : null;
+  };
+  const mix = (a, b, k) => 'rgb(' + a.map((v, i) => Math.round(v + (b[i] - v) * k)).join(',') + ')';
+  const readColors = (st, svg) => {
+    const cs = getComputedStyle(svg), acc = rgb(cs.getPropertyValue('--a1'));
+    st.col = acc ? { acc, accF: acc.map(v => v + (255 - v) * 0.55), ink: rgb(cs.getPropertyValue('--fig')) || [38, 40, 56], inkF: rgb(cs.getPropertyValue('--fig-far')) || [169, 172, 189] } : null;
+    st.colAt = performance.now();
+  };
   const tick = now => {
     live.forEach((st, svg) => {
       if (!svg.isConnected) { live.delete(svg); return; }
-      const fr = frameAt(st.spec, st.tl, (now - st.t0) / 1000);
-      st.g.innerHTML = drawFigure(st.spec, solve(st.spec, fr), st.opts);
+      const sec = (now - st.t0) / 1000;
+      const { fr, c } = frameAt(st.spec, st.tl, sec);
+      // Gentle breathing so the figure never freezes during pauses and holds.
+      const f = Object.assign({}, fr);
+      f.ts = (f.ts || 1) * (1 + 0.022 * Math.sin(sec * 2 * Math.PI / 3.4));
+      st.g.innerHTML = drawFigure(st.spec, solve(st.spec, f), st.opts);
+      if (now - st.colAt > 600) readColors(st, svg);
+      if (st.col) {
+        const k = 0.25 + 0.75 * c;
+        st.g.style.setProperty('--hlc', mix(st.col.ink, st.col.acc, k));
+        st.g.style.setProperty('--hlcf', mix(st.col.inkF, st.col.accF, k));
+      }
     });
     raf = live.size ? requestAnimationFrame(tick) : 0;
   };
@@ -317,7 +377,7 @@ const Figures = (() => {
     const svg = e.target, key = svg.dataset.fig, spec = SPECS[key];
     if (!spec) return;
     if (e.isIntersecting && !reduce() && spec.f.length > 1) {
-      if (!live.has(svg)) live.set(svg, { spec, tl: timeline(spec), t0: performance.now(), g: svg.querySelector('.fig-live'), opts: { hijab: svg.dataset.hijab === '1' } });
+      if (!live.has(svg)) { const st = { spec, tl: timeline(spec), t0: performance.now(), g: svg.querySelector('.fig-live'), opts: { hijab: svg.dataset.hijab === '1' } }; readColors(st, svg); live.set(svg, st); }
       svg.classList.add('playing');
       if (!raf) raf = requestAnimationFrame(tick);
     } else { live.delete(svg); svg.classList.remove('playing'); }
@@ -326,5 +386,12 @@ const Figures = (() => {
   const mount = root => { if (io) (root || document).querySelectorAll('svg.fig-svg').forEach(s => io.observe(s)); };
   const unmount = root => { if (io) (root || document).querySelectorAll('svg.fig-svg').forEach(s => { io.unobserve(s); live.delete(s); s.classList.remove('playing'); }); };
 
-  return { define, render, mount, unmount, has: k => !!SPECS[k], keys: () => Object.keys(SPECS), solve, SPECS, GROUND };
+  // Draw one moment of a movement (used for previews and checks).
+  const at = (key, sec, opts = {}) => {
+    const spec = SPECS[key]; if (!spec) return null;
+    const { fr, c } = frameAt(spec, timeline(spec), sec);
+    return { svg: drawFigure(spec, solve(spec, fr), opts), effort: c, total: timeline(spec).total };
+  };
+
+  return { define, render, mount, unmount, at, has: k => !!SPECS[k], keys: () => Object.keys(SPECS), solve, SPECS, GROUND };
 })();
