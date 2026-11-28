@@ -7,62 +7,62 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>Olympus — Push · Pull · Legs</title>
-<meta name="description" content="Push / Pull / Legs training program with animated form guides, set tracking and a rest timer.">
+<title>Olympus</title>
+<meta name="description" content="Home workout programs with animated form guides, set tracking and a rest timer.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600;700&family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="grain"></i></div>
+<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i></div>
 
 <div class="app">
   <header class="top">
-    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>OLYMPUS</div>
-    <div class="top-meta">
-      <span id="date-label"></span>
-      <span class="streak" id="streak" title="Workouts completed this week"></span>
-    </div>
+    <button class="brand" id="brand" aria-haspopup="true" aria-expanded="false">
+      <span class="brand-mark" aria-hidden="true"></span><span id="brand-name"></span>
+      <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
+    </button>
+    <span class="week-count" id="week-count"></span>
+    <div class="switcher" id="switcher" role="menu"></div>
   </header>
 
-  <nav class="rail" id="rail" aria-label="Day of the week"></nav>
+  <nav class="rail" id="rail"></nav>
 
   <main class="stage" id="stage">
     <div class="pane" id="pane"></div>
   </main>
 </div>
 
-<!-- Exercise sheet -->
-<div class="sheet-wrap" id="sheet-wrap" aria-hidden="true">
-  <div class="scrim" data-close></div>
-  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-name">
-    <div class="grip" aria-hidden="true"></div>
-    <div class="sheet-scroll" id="sheet-scroll"></div>
-  </section>
+<!-- Exercise player: one screen, no scrolling -->
+<div class="player" id="player" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pl-name">
+  <div class="pl-card" id="pl-card">
+    <div class="pl-top">
+      <div class="pl-bars" id="pl-bars"></div>
+      <button class="pl-x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    </div>
+    <div class="pl-body" id="pl-body"></div>
+  </div>
 </div>
 
-<!-- Rest timer island -->
+<!-- Rest timer -->
 <div class="island" id="island" role="timer" aria-live="polite">
   <svg class="island-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ir-bg"/><circle cx="22" cy="22" r="19" class="ir-fg" id="ir-fg"/></svg>
-  <div class="island-body">
-    <span class="island-lbl">Rest</span>
-    <span class="island-time" id="island-time">0:00</span>
-  </div>
-  <button class="ib" data-rt="-15" aria-label="Subtract 15 seconds">−15</button>
-  <button class="ib" data-rt="15" aria-label="Add 15 seconds">+15</button>
-  <button class="ib ib-go" data-rt="skip">Skip</button>
+  <div class="island-body"><span class="island-lbl" id="island-lbl">Rest</span><span class="island-time" id="island-time">0:00</span></div>
+  <button class="ib" data-rt="15">+15</button>
+  <button class="ib ib-go" data-rt="skip" id="ib-skip">Skip</button>
 </div>
 
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="data.js?v=2"></script>
-<script src="figures.js?v=2"></script>
-<script src="poses.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="data.js?v=3"></script>
+<script src="gentle.js?v=3"></script>
+<script src="figures.js?v=3"></script>
+<script src="poses.js?v=3"></script>
+<script src="app.js?v=3"></script>
 <script>
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

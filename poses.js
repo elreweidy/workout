@@ -1,7 +1,6 @@
 /* ═══════════════════════════════════════════
    OLYMPUS — EXERCISE FIGURE POSES
-   One entry per movement (keys match EX_LIB; core / Khadija moves are mapped
-   by name at the bottom). See figures.js for the frame format.
+   One entry per movement; keys are referenced by data.js and gentle.js.
 ═══════════════════════════════════════════ */
 (() => {
   const D = Figures.define;
@@ -277,5 +276,72 @@
   D('prone_neck', { hl: [], eq: [{ k: 'bench', static: true, x: 40, y: 113, w: 80 }], hold: 0.4, move: 1.3, f: [
     { h: [74, 104], t: 0, hd: 40, ln: { a: [178, 120] }, lf: { a: [178, 120] }, pn: 100, pf: 100, an: { a: [100, 170] }, af: { a: [100, 170] } },
     { h: [74, 104], t: 0, hd: -12, ln: { a: [178, 120] }, lf: { a: [178, 120] }, pn: 100, pf: 100, an: { a: [100, 170] }, af: { a: [100, 170] } }
+  ]});
+
+  /* ── GENTLE (bodyweight, home) ───────── */
+  const quad = { h: [76, 100], t: -16, ln: { a: [90, 180] }, lf: { a: [90, 180] }, pn: 180, pf: 180, anc: ['knN', 76, 132], an: [114, 133], af: [114, 133] };
+  D('bird_dog', { hl: ['torso'], hold: [0.3, 0.9], f: [
+    S(quad, {}),
+    S(quad, { lf: { a: [178, 178] }, an: { a: [-14, -14] } })
+  ]});
+  D('g_warmup', { v: 'front', hl: ['torso'], move: 1.3, hold: 0.4, f: [
+    fstand(100, { t: -90, an: { a: [80, 88] }, af: { a: [100, 92] } }),
+    fstand(100, { t: -76, an: { a: [-50, -60] }, af: { a: [110, 95] } }),
+    fstand(100, { t: -90, an: { a: [80, 88] }, af: { a: [100, 92] } }),
+    fstand(100, { t: -104, an: { a: [70, 85] }, af: { a: [-130, -120] } })
+  ]});
+  D('g_jacks', { v: 'front', hl: [], move: 0.5, hold: 0.1, f: [
+    fstand(100, { ln: [106, AY], lf: [94, AY], an: { a: [80, 88] }, af: { a: [100, 92] } }),
+    fstand(100, { ln: [128, AY], lf: [94, AY], an: { a: [-40, -50] }, af: { a: [-140, -130] } }),
+    fstand(100, { ln: [106, AY], lf: [94, AY], an: { a: [80, 88] }, af: { a: [100, 92] } }),
+    fstand(100, { ln: [106, AY], lf: [72, AY], an: { a: [-40, -50] }, af: { a: [-140, -130] } })
+  ]});
+  D('g_twist', { v: 'front', hl: ['torso'], move: 1.0, hold: 0.2, f: [
+    fstand(100, { t: -90, an: [100, 50], af: [100, 50] }),
+    fstand(100, { t: -84, an: [122, 46], af: [118, 48] }),
+    fstand(100, { t: -90, an: [100, 50], af: [100, 50] }),
+    fstand(100, { t: -96, an: [78, 46], af: [82, 48] })
+  ]});
+  D('g_rainbow', { hl: ['th'], move: 0.9, hold: 0.25, f: [
+    S(quad, { lf: { a: [172, 172] } }),
+    S(quad, { lf: { a: [196, 196] } })
+  ]});
+  D('g_wall_pushup', { hl: ['torso', 'ua'], eq: [{ k: 'wall', static: true, x: 168 }], f: [
+    { h: [100, 80], t: -68, ln: { a: [112, 112] }, lf: { a: [112, 112] }, pn: 8, pf: 8, anc: ['anN', 84, 133], an: [166, 44], af: [166, 44], eb: [1, 1] },
+    { h: [100, 80], t: -58, ln: { a: [122, 122] }, lf: { a: [122, 122] }, pn: 18, pf: 18, anc: ['anN', 84, 131], an: [166, 44], af: [166, 44], eb: [1, 1] }
+  ]});
+  D('g_arm_circles', { v: 'front', hl: ['ua'], move: 0.35, hold: 0, f: [
+    fstand(100, { an: { a: [-6, -6] }, af: { a: [186, 186] } }),
+    fstand(100, { an: { a: [0, 0] }, af: { a: [180, 180] } }),
+    fstand(100, { an: { a: [6, 6] }, af: { a: [174, 174] } }),
+    fstand(100, { an: { a: [0, 0] }, af: { a: [180, 180] } })
+  ]});
+  D('g_doorway', { hl: ['torso'], eq: [{ k: 'door', static: true, x: 84 }], hold: [0.4, 1.2], f: [
+    { h: [96, 75], t: -90, ln: [112, AY], lf: [82, AY], an: { a: [180, -90] }, af: { a: [180, -90] } },
+    { h: [104, 76], t: -84, ln: [118, AY], lf: [86, AY], an: { a: [178, -96] }, af: { a: [178, -96] } }
+  ]});
+  D('g_hand_press', { v: 'front', hl: ['torso', 'ua'], eq: [{ k: 'chair', static: true, x: 80, y: 104, dir: 1, back: false }], hold: [0.4, 1.2], move: 0.6, f: [
+    fseat(100, { an: [101, 62], af: [99, 62], eb: [1, -1] }),
+    fseat(100, { an: [100.5, 62], af: [99.5, 62], eb: [1, -1], sy: 1 })
+  ]});
+  D('g_chair_squat', { hl: ['th'], eq: [{ k: 'chair', static: true, x: 52, y: 106, dir: 1, back: true }], f: [
+    stand(102, { an: { a: [92, 88] }, af: { a: [92, 88] } }),
+    { h: [86, 100], t: -62, ln: [104, AY], lf: [101, AY], an: { a: [8, 4] }, af: { a: [8, 4] } }
+  ]});
+  D('g_calf', { hl: ['sh'], eq: [{ k: 'chair', static: true, x: 126, y: 100, dir: 1, back: true }], move: 0.8, hold: [0.3, 0.6], f: [
+    { h: [100, 72], t: -90, ln: { a: [90, 90] }, lf: { a: [90, 90] }, pn: 0, pf: 0, anc: ['toN', 113, 136], an: [128, 98], af: [128, 98] },
+    { h: [100, 72], t: -90, ln: { a: [90, 90] }, lf: { a: [90, 90] }, pn: 50, pf: 50, anc: ['toN', 113, 136], an: [128, 98], af: [128, 98] }
+  ]});
+  D('g_balance', { hl: ['th'], hold: 1.0, move: 1.6, f: [
+    stand(100, { lf: { a: [-4, 88] }, pf: 10, an: { a: [40, 60] }, af: { a: [120, 100] } }),
+    stand(101, { lf: { a: [-2, 90] }, pf: 10, an: { a: [36, 56] }, af: { a: [124, 104] } })
+  ]});
+  D('g_side_leg', { v: 'front', hl: ['th'], eq: [{ k: 'chair', static: true, x: 40, y: 100, dir: 1, back: true }], f: [
+    fstand(100, { ln: [108, AY], lf: [92, AY], an: { a: [80, 88] }, af: [72, 96] }),
+    fstand(100, { ln: [136, 128], lf: [94, AY], an: { a: [80, 88] }, af: [72, 96] })
+  ]});
+  D('g_wall_sit', { hl: ['th'], eq: [{ k: 'wall', static: true, x: 54 }], hold: 1.0, move: 1.4, f: [
+    { h: [74, 104], t: -90, hd: 0, ln: [104, AY], lf: [101, AY], an: { a: [90, 0] }, af: { a: [90, 0] } },
+    { h: [74, 105], t: -90, hd: 0, ln: [104, AY], lf: [101, AY], an: { a: [90, 2] }, af: { a: [90, 2] } }
   ]});
 })();

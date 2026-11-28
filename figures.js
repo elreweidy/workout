@@ -211,7 +211,19 @@ const Figures = (() => {
     return s;
   };
 
-  const headwear = J => circ(J.head, L.head + 1.5, 'fig-ol-fill') + circ(J.head, L.head, 'fig-head');
+  const headwear = (J, opts, spec) => {
+    const r = L.head;
+    if (!opts.hijab) return circ(J.head, r + 1.5, 'fig-ol-fill') + circ(J.head, r, 'fig-head');
+    // Hijab: rounded head covering that drapes over the neck and shoulders.
+    const h = J.head, dir = [Math.cos(rad(J.t + (spec.v === 'front' ? 0 : 0))), Math.sin(rad(J.t))];
+    const perp = [-dir[1], dir[0]];
+    const S = J.S, w = spec.v === 'front' ? 15 : 9.5;
+    const p1 = [S[0] + perp[0] * w - dir[0] * 2, S[1] + perp[1] * w - dir[1] * 2];
+    const p2 = [S[0] - perp[0] * w - dir[0] * 2, S[1] - perp[1] * w - dir[1] * 2];
+    const hl = [h[0] + perp[0] * (r + 1.5), h[1] + perp[1] * (r + 1.5)], hr = [h[0] - perp[0] * (r + 1.5), h[1] - perp[1] * (r + 1.5)];
+    return path('M' + fmt(hl[0]) + ' ' + fmt(hl[1]) + ' L' + fmt(p1[0]) + ' ' + fmt(p1[1]) + ' L' + fmt(p2[0]) + ' ' + fmt(p2[1]) + ' L' + fmt(hr[0]) + ' ' + fmt(hr[1]) + ' Z', 'fig-hijab') +
+      circ(h, r + 3, 'fig-ol-fill') + circ(h, r + 1.6, 'fig-hijab') + (spec.v === 'front' ? circ([h[0], h[1] + 1], r - 3.2, 'fig-face') : circ(P(h, 3.2, J.t + 90 + (J.t < -180 || J.t > 0 ? 0 : 0)), r - 4.2, 'fig-face'));
+  };
 
   const drawFigure = (spec, J, opts, cls) => {
     const front = spec.v === 'front';
@@ -281,7 +293,7 @@ const Figures = (() => {
     const vb = spec.vb || [0, -12, 200, 162];
     const J0 = solve(spec, spec.f[0]);
     const ghost = spec.f.length > 1 ? drawFigure(spec, solve(spec, spec.f[spec.ghost == null ? 1 : spec.ghost]), opts, 'ghost') : '';
-    return '<svg class="fig-svg" viewBox="' + vb.join(' ') + '" data-fig="' + key + '"' + ' role="img" aria-label="' + (opts.label || 'Exercise demonstration') + '">' +
+    return '<svg class="fig-svg" viewBox="' + vb.join(' ') + '" data-fig="' + key + '"' + (opts.hijab ? ' data-hijab="1"' : '') + ' role="img" aria-label="' + (opts.label || 'Exercise demonstration') + '">' +
       '<ellipse cx="' + fmt((J0.anN[0] + J0.anF[0] + J0.H[0]) / 3) + '" cy="' + (GROUND + 1) + '" rx="46" ry="3.5" class="fig-shadow"/>' +
       line([vb[0] - 10, GROUND + 1.5], [vb[0] + vb[2] + 10, GROUND + 1.5], 1.5, 'fig-floor') +
       '<g class="fig-static">' + eqStatic(spec, J0) + '</g>' +
@@ -305,7 +317,7 @@ const Figures = (() => {
     const svg = e.target, key = svg.dataset.fig, spec = SPECS[key];
     if (!spec) return;
     if (e.isIntersecting && !reduce() && spec.f.length > 1) {
-      if (!live.has(svg)) live.set(svg, { spec, tl: timeline(spec), t0: performance.now(), g: svg.querySelector('.fig-live'), opts: {} });
+      if (!live.has(svg)) live.set(svg, { spec, tl: timeline(spec), t0: performance.now(), g: svg.querySelector('.fig-live'), opts: { hijab: svg.dataset.hijab === '1' } });
       svg.classList.add('playing');
       if (!raf) raf = requestAnimationFrame(tick);
     } else { live.delete(svg); svg.classList.remove('playing'); }

@@ -1,7 +1,7 @@
 {
-  "name": "Olympus — Push · Pull · Legs",
+  "name": "Olympus",
   "short_name": "Olympus",
-  "description": "Push / Pull / Legs program with animated form guides, set tracking and a rest timer.",
+  "description": "Home workout programs with animated form guides, set tracking and a rest timer.",
   "start_url": "/workout/",
   "scope": "/workout/",
   "display": "standalone",

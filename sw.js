@@ -1,5 +1,5 @@
-const CACHE = 'olympus-v2-2';
-const ASSETS = ['./', 'index.html', 'style.css', 'data.js', 'figures.js', 'poses.js', 'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png']
+const CACHE = 'olympus-v3';
+const ASSETS = ['./', 'index.html', 'style.css', 'data.js', 'gentle.js', 'figures.js', 'poses.js', 'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png']
   .map(p => new URL(p, self.registration.scope).href);
 
 self.addEventListener('install', e => {

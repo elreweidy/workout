@@ -1,80 +1,155 @@
 /* ═══════════════════════════════════════════
-   OLYMPUS — Push · Pull · Legs
-   One program, one screen. Data lives in data.js, figures in figures.js / poses.js.
+   OLYMPUS — app
+   Programs: data.js (English PPL) and gentle.js (Arabic home program).
 ═══════════════════════════════════════════ */
 (() => {
   const $ = s => document.querySelector(s);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const pad2 = n => String(n).padStart(2, '0');
   const ymd = d => d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
-  const fmtTime = s => Math.floor(s / 60) + ':' + pad2(Math.max(0, Math.floor(s % 60)));
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
+  const buzz = ms => { try { navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate && navigator.vibrate(ms); } catch (e) {} };
 
-  /* ── Program ─────────────────────────── */
+  /* ── Text ────────────────────────────── */
+  const STR = {
+    en: {
+      dayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+      dayLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
+      type: { warmup: 'Warm-up', main: 'Main', bonus: 'Accessory', abs: 'Core', core: 'Core', posture: 'Posture', stretch: 'Stretch' },
+      today: 'Today', block: 'Block', start: 'Start workout', cont: 'Continue', done: 'Workout complete',
+      moves: n => n + ' exercises', mins: n => '~' + n + ' min', week: (a, b) => a + '/' + b + ' this week',
+      sets: 'sets', reps: 'reps', rest: 'rest', how: 'How to', back: 'Back', next: 'Next', finish: 'Finish',
+      set: 'Set', restLbl: 'Rest', skip: 'Skip', restOver: 'Rest over — next set',
+      complete: t => t + ' done. Strong work.',
+      restTitle: 'Rest', restSub: 'Muscle is built between sessions. Sleep, eat, walk.', upNext: 'Up next',
+      breatheIn: 'Breathe in', breatheOut: 'Breathe out', note: ''
+    },
+    ar: {
+      dayShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+      dayLong: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
+      type: { warmup: 'إحماء', main: 'أساسي', bonus: 'إضافي', core: 'ثبات', posture: 'قوام', stretch: 'إطالة' },
+      today: 'اليوم', block: '', start: 'ابدئي التمرين', cont: 'كمّلي التمرين', done: 'خلصتِ تمرين اليوم',
+      moves: n => n + ' تمارين', mins: n => 'حوالي ' + n + ' دقيقة', week: (a, b) => a + ' من ' + b + ' هذا الأسبوع',
+      sets: 'مجموعات', reps: 'العدد', rest: 'راحة', how: 'الطريقة', back: 'رجوع', next: 'التالي', finish: 'انتهيت',
+      set: 'مجموعة', restLbl: 'راحة', skip: 'تخطّي', restOver: 'انتهت الراحة — يلا المجموعة الجاية',
+      complete: () => 'برافو عليكِ! خلصتِ تمرين النهارده 🌸',
+      restTitle: 'راحة', restSub: 'يوم هادئ — مشي خفيف ٢٠–٣٠ دقيقة واشربي ماء كثير.', upNext: 'التمرين الجاي',
+      breatheIn: 'شهيق', breatheOut: 'زفير',
+      note: 'خففي أو توقفي فوراً لو حسيتِ بدوخة أو ألم أو ضيق نفس، واشربي ماء كثير.'
+    }
+  };
+
+  /* ── Programs ────────────────────────── */
   const ORDER = [6, 0, 1, 2, 3, 4, 5];               // week starts Saturday
-  const SHORT = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const TYPE = { warmup: 'Warm-up', main: 'Main lift', bonus: 'Accessory', abs: 'Core', posture: 'Posture' };
 
-  const DAYS = {};
-  PROGRAM.forEach(d => {
+  const olympusDays = PROGRAM.map(d => {
     const m = /^(\w+)\s*([AB])?\s*(?:—\s*(.+))?$/.exec(d.focus) || [];
     const kind = (m[1] || 'rest').toLowerCase();
-    DAYS[d.id] = {
-      id: d.id, day: d.day, kind,
-      title: kind[0].toUpperCase() + kind.slice(1),
-      variant: m[2] || '',
+    return {
+      id: d.id, kind, title: kind[0].toUpperCase() + kind.slice(1), variant: m[2] || '',
       sub: m[3] ? m[3][0] + m[3].slice(1).toLowerCase() : '',
-      ex: (d.rows || []).map(([lib, type, sets, reps, rest], i) => Object.assign({}, LIB[lib], {
-        uid: d.id + '_' + i, lib, type, sets: +sets || 1, reps, rest
-      }))
+      ex: (d.rows || []).map(([k, type, sets, reps, rest], i) => {
+        const L = LIB[k];
+        return { uid: d.id + '_' + i, fig: k, name: L.name, t: L.tEn, steps: L.steps, cue: L.cue, type, sets: +sets || 1, reps, rest };
+      })
     };
   });
+  const gentleDays = GENTLE_DAYS.map(d => ({
+    id: d.id, kind: d.kind, title: d.title || '', variant: '', sub: d.sub || '',
+    ex: (d.rows || []).map(([k, type, sets, reps, rest], i) => {
+      const L = GENTLE_LIB[k];
+      return { uid: d.id + '_' + i, fig: L.fig, name: L.name, t: L.t, steps: L.steps, cue: L.cue, type, sets, reps, rest };
+    })
+  }));
+
+  const PROFILES = {
+    olympus: { id: 'olympus', lang: 'en', brand: 'OLYMPUS', label: 'Olympus', desc: 'Push · Pull · Legs', days: olympusDays },
+    gentle:  { id: 'gentle',  lang: 'ar', brand: 'سكينة',   label: 'سكينة',   desc: 'تمارين منزلية هادئة', days: gentleDays, hijab: true }
+  };
 
   /* ── Storage ─────────────────────────── */
-  const KEY = 'olympus_v2';
-  let store = { log: {}, w: {} };
-  try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.log) store = Object.assign(store, s); } catch (e) {}
+  const KEY = 'olympus_v3';
+  let store = { log: {}, profile: 'olympus' };
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY));
+    if (s && s.log) store = Object.assign(store, s);
+    else { const old = JSON.parse(localStorage.getItem('olympus_v2')); if (old && old.log) for (const k in old.log) store.log['olympus|' + k] = old.log[k]; }
+  } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+
+  // ?p=gentle (or ?p=olympus) picks a profile from a shared link.
+  const qp = new URLSearchParams(location.search).get('p');
+  if (qp && PROFILES[qp]) { store.profile = qp; save(); history.replaceState(null, '', location.pathname); }
+
+  let P = PROFILES[store.profile] || PROFILES.olympus;
+  let S = STR[P.lang];
+  let DAYS = {};
 
   const now = new Date();
   const weekStart = (() => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ORDER.indexOf(d.getDay())); return d; })();
   const dateOf = id => { const d = new Date(weekStart); d.setDate(d.getDate() + ORDER.indexOf(id)); return d; };
   const wk = ymd(weekStart);
-  const dayLog = id => (store.log[wk + '|' + id] = store.log[wk + '|' + id] || {});
+  Object.keys(store.log).forEach(k => { if ((now - new Date(k.split('|')[1])) / 864e5 > 70) delete store.log[k]; });
+
+  const num = v => P.lang === 'ar' ? String(v).replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) : String(v);
+  const fmtTime = s => num(Math.floor(s / 60) + ':' + pad2(Math.max(0, Math.floor(s % 60))));
+
+  const dayLog = id => { const k = P.id + '|' + wk + '|' + id; return (store.log[k] = store.log[k] || {}); };
   const setsDone = (id, ex) => (dayLog(id)[ex.uid] || []).filter(Boolean).length;
   const dayProgress = id => {
-    const d = DAYS[id]; if (!d.ex.length) return 0;
+    const d = DAYS[id]; if (!d || !d.ex.length) return 0;
     let done = 0, total = 0;
     d.ex.forEach(e => { total += e.sets; done += Math.min(e.sets, setsDone(id, e)); });
     return done / total;
   };
-  // Drop logs older than ~10 weeks so storage never grows unbounded.
-  Object.keys(store.log).forEach(k => { if ((now - new Date(k.split('|')[0])) / 864e5 > 70) delete store.log[k]; });
 
   let cur = now.getDay();
-  let sheetIdx = -1;
+  let pi = -1;            // exercise index open in the player
 
-  /* ── Theme per day ───────────────────── */
-  const applyKind = kind => { document.body.dataset.kind = kind; };
+  /* ── Profile ─────────────────────────── */
+  const applyProfile = () => {
+    P = PROFILES[store.profile] || PROFILES.olympus;
+    S = STR[P.lang];
+    DAYS = {}; P.days.forEach(d => { DAYS[d.id] = d; });
+    const ar = P.lang === 'ar';
+    document.documentElement.lang = P.lang;
+    document.documentElement.dir = ar ? 'rtl' : 'ltr';
+    document.body.classList.toggle('ar', ar);
+    document.body.dataset.profile = P.id;
+    document.title = P.label;
+    $('#brand-name').textContent = P.brand;
+    $('#island-lbl').textContent = S.restLbl;
+    $('#ib-skip').textContent = S.skip;
+    $('#switcher').innerHTML = Object.values(PROFILES).map(p =>
+      '<button role="menuitem" class="sw' + (p.id === P.id ? ' on' : '') + '" data-profile="' + p.id + '" lang="' + p.lang + '" dir="' + (p.lang === 'ar' ? 'rtl' : 'ltr') + '">' +
+      '<b>' + esc(p.label) + '</b><span>' + esc(p.desc) + '</span></button>').join('');
+  };
+
+  const switchProfile = id => {
+    closeSwitcher();
+    if (id === store.profile) return;
+    store.profile = id; save();
+    stopRest();
+    document.body.classList.add('swapping');
+    setTimeout(() => {
+      applyProfile(); renderAll();
+      document.body.classList.remove('swapping');
+    }, 220);
+  };
+  const closeSwitcher = () => { $('#switcher').classList.remove('open'); $('#brand').setAttribute('aria-expanded', 'false'); };
 
   /* ── Header & rail ───────────────────── */
   const renderHeader = () => {
-    $('#date-label').textContent = now.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'short' });
-    const trainDays = ORDER.filter(id => DAYS[id].ex.length);
-    const done = trainDays.filter(id => dayProgress(id) >= 1).length;
-    $('#streak').innerHTML = '<b>' + done + '</b>/' + trainDays.length + ' this week';
+    const train = ORDER.filter(id => DAYS[id].ex.length);
+    $('#week-count').textContent = num(S.week(train.filter(id => dayProgress(id) >= 1).length, train.length));
   };
 
   const renderRail = () => {
-    const rail = $('#rail');
-    rail.innerHTML = ORDER.map(id => {
-      const d = DAYS[id], p = dayProgress(id), isToday = id === now.getDay();
-      return '<button class="pill k-' + d.kind + (id === cur ? ' on' : '') + (isToday ? ' today' : '') + (p >= 1 ? ' full' : '') + '" data-day="' + id + '" aria-pressed="' + (id === cur) + '">' +
-        '<span class="pill-d">' + SHORT[id] + '</span>' +
-        '<span class="pill-n">' + dateOf(id).getDate() + '</span>' +
-        '<span class="pill-k">' + (d.ex.length ? d.title[0] + d.variant : '·') + '</span>' +
-        (d.ex.length ? '<span class="pill-bar"><i style="transform:scaleX(' + p + ')"></i></span>' : '') + '</button>';
+    $('#rail').innerHTML = ORDER.map(id => {
+      const d = DAYS[id], p = dayProgress(id);
+      return '<button class="pill k-' + d.kind + (id === cur ? ' on' : '') + (id === now.getDay() ? ' today' : '') + '" data-day="' + id + '" aria-pressed="' + (id === cur) + '">' +
+        '<span class="pill-d">' + S.dayShort[id] + '</span><span class="pill-n">' + num(dateOf(id).getDate()) + '</span>' +
+        (d.ex.length ? '<span class="pill-bar"><i style="transform:scaleX(' + p + ')"></i></span>' : '<span class="pill-bar rest"></span>') + '</button>';
     }).join('') + '<span class="pill-glow" id="pill-glow"></span>';
     placeGlow(false);
   };
@@ -82,105 +157,98 @@
   const placeGlow = animate => {
     const on = $('#rail .pill.on'), g = $('#pill-glow');
     if (!on || !g) return;
-    g.style.transition = animate ? '' : 'none';
+    if (!animate) g.style.transition = 'none';
     g.style.width = on.offsetWidth + 'px';
     g.style.transform = 'translateX(' + on.offsetLeft + 'px)';
     if (!animate) { void g.offsetWidth; g.style.transition = ''; }
-    on.scrollIntoView({ block: 'nearest', inline: 'center', behavior: animate ? 'smooth' : 'auto' });
   };
 
-  const refreshRailProgress = () => {
-    document.querySelectorAll('#rail .pill').forEach(b => {
-      const id = +b.dataset.day, p = dayProgress(id), bar = b.querySelector('.pill-bar i');
-      b.classList.toggle('full', p >= 1);
-      if (bar) bar.style.transform = 'scaleX(' + p + ')';
-    });
+  const refreshProgress = () => {
+    document.querySelectorAll('#rail .pill').forEach(b => { const i = b.querySelector('.pill-bar i'); if (i) i.style.transform = 'scaleX(' + dayProgress(+b.dataset.day) + ')'; });
     renderHeader();
+    const p = dayProgress(cur), fg = $('#ring-fg');
+    if (fg) fg.style.strokeDashoffset = 2 * Math.PI * 46 * (1 - p);
+    const pct = $('#ring-pct'); if (pct) pct.textContent = num(Math.round(p * 100));
+    const l = $('#cta-lbl'); if (l) l.textContent = ctaLabel(cur);
+    DAYS[cur].ex.forEach((e, i) => {
+      const card = document.querySelector('.card[data-i="' + i + '"]'); if (!card) return;
+      const arr = dayLog(cur)[e.uid] || [];
+      card.querySelectorAll('.segs i').forEach((s, k) => s.classList.toggle('on', !!arr[k]));
+      card.classList.toggle('full', setsDone(cur, e) >= e.sets);
+    });
   };
 
   /* ── Day pane ────────────────────────── */
   const estMinutes = d => Math.round(d.ex.reduce((t, e) => t + e.sets * (40 + e.rest), 0) / 60);
-
-  const cardHTML = (d, e, i) => {
-    const n = setsDone(d.id, e), full = n >= e.sets;
-    const muscles = (e.tEn || '').split('|')[0].trim();
-    return '<li class="card' + (full ? ' full' : '') + '" style="--i:' + i + '" data-i="' + i + '">' +
-      '<button class="card-hit" data-open="' + i + '" aria-label="Open ' + esc(e.name) + '"></button>' +
-      '<div class="thumb">' + Figures.render(e.lib, { label: e.name }) + '</div>' +
-      '<div class="card-body">' +
-        '<div class="card-top"><span class="idx">' + pad2(i + 1) + '</span><span class="tag t-' + e.type + '">' + TYPE[e.type] + '</span></div>' +
-        '<h3>' + esc(e.name) + '</h3>' +
-        '<p class="muscles">' + esc(muscles) + '</p>' +
-        '<div class="spec"><b>' + e.sets + '</b> × ' + esc(e.reps) + (e.rest ? '<span class="dot"></span>' + fmtTime(e.rest) + ' rest' : '') + '</div>' +
-        '<div class="segs">' + Array.from({ length: e.sets }, (_, k) => '<i' + (k < n ? ' class="on"' : '') + '></i>').join('') + '</div>' +
-      '</div>' +
-      '<button class="quick" data-quick="' + i + '" aria-label="Log a set of ' + esc(e.name) + '">' +
-        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg></button>' +
-    '</li>';
-  };
-
-  const heroRing = p => {
-    const r = 46, c = 2 * Math.PI * r;
-    return '<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient></defs>' +
-      '<circle cx="50" cy="50" r="' + r + '" class="ring-bg"/><circle cx="50" cy="50" r="' + r + '" class="ring-fg" id="ring-fg" style="stroke-dasharray:' + c + ';stroke-dashoffset:' + c * (1 - p) + '"/></svg>' +
-      '<div class="ring-txt"><b id="ring-pct">' + Math.round(p * 100) + '</b><span>%</span></div></div>';
-  };
-
-  const nextTraining = id => {
-    for (let k = 1; k <= 7; k++) { const nid = ORDER[(ORDER.indexOf(id) + k) % 7]; if (DAYS[nid].ex.length) return DAYS[nid]; }
-  };
+  const ctaLabel = id => { const p = dayProgress(id); return p >= 1 ? S.done : p > 0 ? S.cont : S.start; };
+  const nextTraining = id => { for (let k = 1; k <= 7; k++) { const n = ORDER[(ORDER.indexOf(id) + k) % 7]; if (DAYS[n].ex.length) return DAYS[n]; } };
+  const fig = (e, label) => Figures.render(e.fig, { hijab: !!P.hijab, label: label || e.name });
 
   const paneHTML = id => {
-    const d = DAYS[id], isToday = id === now.getDay();
-    const when = isToday ? 'Today' : d.day;
+    const d = DAYS[id];
+    const when = id === now.getDay() ? S.today : S.dayLong[id];
     if (!d.ex.length) {
       const nx = nextTraining(id);
       return '<section class="hero rest">' +
-        '<div class="kicker">' + when + ' · Recovery</div>' +
-        '<h1 class="title"><span>Rest</span></h1>' +
-        '<p class="sub">Muscle is built between sessions. Sleep, eat, walk.</p>' +
-        '<div class="breath" aria-hidden="true"><i></i><i></i><i></i><span class="b-in">Breathe in</span><span class="b-out">Breathe out</span></div>' +
-        (nx ? '<button class="next-up" data-day="' + nx.id + '"><span>Up next · ' + nx.day + '</span><b>' + nx.title + ' ' + nx.variant + ' — ' + nx.sub + '</b><em>→</em></button>' : '') +
+        '<div class="kicker">' + when + '</div>' +
+        '<h1 class="title"><span>' + S.restTitle + '</span></h1>' +
+        '<p class="sub">' + S.restSub + '</p>' +
+        '<div class="breath" aria-hidden="true"><i></i><i></i><i></i><span class="b-in">' + S.breatheIn + '</span><span class="b-out">' + S.breatheOut + '</span></div>' +
+        (nx ? '<button class="next-up" data-day="' + nx.id + '"><span>' + S.upNext + ' · ' + S.dayLong[nx.id] + '</span><b>' + esc(nx.title + (nx.variant ? ' ' + nx.variant : '') + (nx.sub ? ' — ' + nx.sub : '')) + '</b></button>' : '') +
       '</section>';
     }
-    const p = dayProgress(id), totalSets = d.ex.reduce((t, e) => t + e.sets, 0);
+    const p = dayProgress(id), r = 46, c = 2 * Math.PI * r;
     return '<section class="hero">' +
       '<div class="hero-main">' +
-        '<div class="kicker">' + when + (d.variant ? ' · Block ' + d.variant : '') + '</div>' +
-        '<h1 class="title"><span>' + d.title + '</span></h1>' +
+        '<div class="kicker">' + when + (d.variant ? ' · ' + S.block + ' ' + d.variant : '') + '</div>' +
+        '<h1 class="title"><span>' + esc(d.title) + '</span></h1>' +
         '<p class="sub">' + esc(d.sub) + '</p>' +
+        '<p class="meta">' + num(S.moves(d.ex.length)) + ' · ' + num(S.mins(estMinutes(d))) + '</p>' +
       '</div>' +
-      heroRing(p) +
-      '<div class="stats"><div><b>' + d.ex.length + '</b><span>moves</span></div><div><b>' + totalSets + '</b><span>sets</span></div><div><b>~' + estMinutes(d) + '</b><span>min</span></div></div>' +
-      '<button class="cta" id="cta"><span id="cta-lbl">' + ctaLabel(id) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
+      '<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient></defs>' +
+        '<circle cx="50" cy="50" r="' + r + '" class="ring-bg"/><circle cx="50" cy="50" r="' + r + '" class="ring-fg" id="ring-fg" style="stroke-dasharray:' + c + ';stroke-dashoffset:' + c * (1 - p) + '"/></svg>' +
+        '<div class="ring-txt"><b id="ring-pct">' + num(Math.round(p * 100)) + '</b><span>%</span></div></div>' +
+      (S.note ? '<p class="note">' + S.note + '</p>' : '') +
+      '<button class="cta" id="cta"><span id="cta-lbl">' + ctaLabel(id) + '</span><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
     '</section>' +
-    '<ol class="list">' + d.ex.map((e, i) => cardHTML(d, e, i)).join('') + '</ol>';
+    '<ol class="list">' + d.ex.map((e, i) => {
+      const n = setsDone(id, e);
+      return '<li class="card' + (n >= e.sets ? ' full' : '') + '" style="--i:' + i + '" data-i="' + i + '">' +
+        '<button class="card-hit" data-open="' + i + '" aria-label="' + esc(e.name) + '"></button>' +
+        '<div class="thumb">' + fig(e) + '</div>' +
+        '<div class="card-body">' +
+          '<h3>' + esc(e.name) + '</h3>' +
+          '<p class="spec">' + num(e.sets) + ' × ' + esc(e.reps) + '</p>' +
+          '<div class="segs">' + Array.from({ length: e.sets }, (_, k) => '<i' + (k < n ? ' class="on"' : '') + '></i>').join('') + '</div>' +
+        '</div>' +
+        '<span class="card-check" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></span>' +
+      '</li>';
+    }).join('') + '</ol>';
   };
 
-  const ctaLabel = id => { const p = dayProgress(id); return p >= 1 ? 'Session complete' : p > 0 ? 'Continue session' : 'Start session'; };
-
-  // Zoom each thumbnail onto its figure (+ equipment) so lying and standing moves fill the tile equally.
+  // Zoom each thumbnail onto its figure so lying and standing moves fill the tile equally.
   const fitThumbs = root => root.querySelectorAll('.thumb .fig-svg').forEach(svg => {
     try {
       const boxes = ['.fig-live', '.fig-static'].map(q => svg.querySelector(q)).filter(g => g && g.childNodes.length).map(g => g.getBBox());
       const x0 = Math.min(...boxes.map(b => b.x)), y0 = Math.min(...boxes.map(b => b.y));
       const x1 = Math.max(...boxes.map(b => b.x + b.width)), y1 = Math.max(...boxes.map(b => b.y + b.height));
-      const ar = 84 / 72, w = Math.max(x1 - x0, (y1 - y0) * ar) + 14, h = w / ar;
-      svg.setAttribute('viewBox', [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - h / 2, w, h].map(v => v.toFixed(1)).join(' '));
+      const w = Math.max(x1 - x0, y1 - y0) + 14;
+      svg.setAttribute('viewBox', [(x0 + x1) / 2 - w / 2, (y0 + y1) / 2 - w / 2, w, w].map(v => v.toFixed(1)).join(' '));
     } catch (e) {}
   });
 
   const renderPane = dir => {
     const pane = $('#pane');
-    applyKind(DAYS[cur].kind);
+    document.body.dataset.kind = DAYS[cur].kind;
     const html = paneHTML(cur);
-    if (!dir || reduceMotion) { pane.innerHTML = html; fitThumbs(pane); return; }
-    pane.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-dir * 28) + 'px)' }], { duration: 140, easing: 'ease-in' })
-      .onfinish = () => {
-        pane.innerHTML = html; fitThumbs(pane);
-        pane.animate([{ opacity: 0, transform: 'translateX(' + (dir * 36) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' });
-      };
+    const put = () => { pane.innerHTML = html; fitThumbs(pane); };
+    if (!dir || reduceMotion) { put(); return; }
+    const out = P.lang === 'ar' ? -dir : dir;
+    pane.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-out * 24) + 'px)' }], { duration: 130, easing: 'ease-in' })
+      .onfinish = () => { put(); pane.animate([{ opacity: 0, transform: 'translateX(' + (out * 32) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' }); };
   };
+
+  const renderAll = () => { renderHeader(); renderRail(); renderPane(); };
 
   const goDay = id => {
     if (id === cur) return;
@@ -192,139 +260,107 @@
     buzz(6);
   };
 
-  /* ── Logging ─────────────────────────── */
-  const toggleSet = (i, k) => {
-    const d = DAYS[cur], e = d.ex[i], log = dayLog(cur);
-    const arr = log[e.uid] = (log[e.uid] || []).slice(0, e.sets);
-    while (arr.length < e.sets) arr.push(0);
-    const was = dayProgress(cur);
-    arr[k] = arr[k] ? 0 : 1;
-    save();
-    const added = !!arr[k];
-    updateCard(i);
-    updateHero();
-    refreshRailProgress();
-    if (added) {
-      buzz(14);
-      const p = dayProgress(cur);
-      if (p >= 1 && was < 1) { stopRest(); celebrate(); }
-      else if (e.rest) startRest(e.rest);
-    }
-    return added;
-  };
+  /* ── Player ──────────────────────────── */
+  const player = $('#player'), plBody = $('#pl-body');
 
-  const logNext = i => {
-    const e = DAYS[cur].ex[i], arr = dayLog(cur)[e.uid] || [];
-    let k = 0; while (k < e.sets && arr[k]) k++;
-    if (k >= e.sets) { openSheet(i); return; }
-    toggleSet(i, k);
-    const btn = document.querySelector('.card[data-i="' + i + '"] .quick');
-    if (btn) { btn.classList.remove('pop'); void btn.offsetWidth; btn.classList.add('pop'); }
-  };
-
-  const updateCard = i => {
-    const card = document.querySelector('.card[data-i="' + i + '"]'); if (!card) return;
-    const e = DAYS[cur].ex[i], arr = dayLog(cur)[e.uid] || [];
-    card.querySelectorAll('.segs i').forEach((s, k) => s.classList.toggle('on', !!arr[k]));
-    card.classList.toggle('full', setsDone(cur, e) >= e.sets);
-    if (sheetIdx === i) syncSheetSets();
-  };
-
-  const updateHero = () => {
-    const p = dayProgress(cur), fg = $('#ring-fg');
-    if (fg) { const c = 2 * Math.PI * 46; fg.style.strokeDashoffset = c * (1 - p); }
-    const pct = $('#ring-pct'); if (pct) pct.textContent = Math.round(p * 100);
-    const l = $('#cta-lbl'); if (l) l.textContent = ctaLabel(cur);
-  };
-
-  /* ── Exercise sheet ──────────────────── */
-  const wrap = $('#sheet-wrap'), sheet = $('#sheet'), scroller = $('#sheet-scroll');
-
-  const sheetHTML = i => {
+  const playerHTML = i => {
     const d = DAYS[cur], e = d.ex[i];
-    const [prim, sec] = (e.tEn || '').split('|').map(s => s.trim());
-    const w = store.w[e.lib];
-    const yt = 'https://www.youtube.com/results?search_query=' + encodeURIComponent(e.name + ' proper form');
-    return '<div class="sh-head">' +
-        '<button class="sh-x" data-close aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></button>' +
-        '<span class="sh-count"><b>' + pad2(i + 1) + '</b> / ' + pad2(d.ex.length) + '</span>' +
-        '<a class="sh-yt" href="' + yt + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l11-6.5z"/></svg>Form video</a>' +
+    const [prim, sec] = (e.t || '').split('|').map(s => s.trim());
+    const last = i === d.ex.length - 1;
+    return '<div class="pl-stage" id="pl-stage">' + fig(e, S.how + ' — ' + e.name) +
+        '<button class="pl-how-btn" data-how><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>' + S.how + '</button>' +
+        '<div class="pl-how" id="pl-how"><ol>' + (e.steps || []).map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
+          (e.cue ? '<p class="pl-cue">' + esc(e.cue) + '</p>' : '') + '</div>' +
       '</div>' +
-      '<div class="sh-stage">' + Figures.render(e.lib, { label: 'How to do ' + e.name }) + '</div>' +
-      '<div class="sh-info">' +
-        '<div class="sh-tags"><span class="tag t-' + e.type + '">' + TYPE[e.type] + '</span><span class="eq">' + esc(e.equip || '') + '</span></div>' +
-        '<h2 id="sh-name">' + esc(e.name) + '</h2>' +
-        '<p class="sh-target"><b>' + esc(prim || '') + '</b>' + (sec ? ' <span>+ ' + esc(sec) + '</span>' : '') + '</p>' +
-        '<div class="sh-grid"><div><span>Sets</span><b>' + e.sets + '</b></div><div><span>Reps</span><b>' + esc(e.reps) + '</b></div><div><span>Rest</span><b>' + (e.rest ? fmtTime(e.rest) : '—') + '</b></div></div>' +
-        '<div class="sets" id="sets">' + Array.from({ length: e.sets }, (_, k) =>
-          '<button class="set" data-set="' + k + '"><span class="set-n">' + (k + 1) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg><span class="set-l">Set ' + (k + 1) + '</span></button>').join('') + '</div>' +
-        (e.inc ? '<div class="load"><span class="load-l">Working weight</span><div class="stepper"><button data-w="-1" aria-label="Less weight">−</button><output id="w-out">' + (w != null ? w : '—') + '</output><span class="kg">kg</span><button data-w="1" aria-label="More weight">+</button></div></div>' : '') +
-        '<h4>How to</h4><ol class="steps">' + (e.steps || []).map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
-        (e.cue ? '<div class="cue"><span>Focus</span>' + esc(e.cue) + '</div>' : '') +
-        '<div class="sh-nav">' +
-          '<button data-step="-1"' + (i === 0 ? ' disabled' : '') + '><svg viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>Prev</button>' +
-          (i < d.ex.length - 1
-            ? '<button class="primary" data-step="1">Next: ' + esc(d.ex[i + 1].name) + '<svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>'
-            : '<button class="primary" data-close>Done<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></button>') +
+      '<div class="pl-panel">' +
+        '<div class="pl-meta"><span class="tag">' + (S.type[e.type] || '') + '</span><span class="pl-count">' + num(pad2(i + 1)) + ' / ' + num(pad2(d.ex.length)) + '</span></div>' +
+        '<h2 id="pl-name">' + esc(e.name) + '</h2>' +
+        '<p class="pl-target">' + esc(prim || '') + (sec ? ' <span>· ' + esc(sec) + '</span>' : '') + '</p>' +
+        '<div class="pl-spec"><div><b>' + num(e.sets) + '</b><span>' + S.sets + '</span></div><div><b>' + esc(num(e.reps)) + '</b><span>' + S.reps + '</span></div><div><b>' + (e.rest ? fmtTime(e.rest) : '—') + '</b><span>' + S.rest + '</span></div></div>' +
+        '<div class="pl-sets" id="pl-sets">' + Array.from({ length: e.sets }, (_, k) =>
+          '<button class="set" data-set="' + k + '" aria-label="' + S.set + ' ' + (k + 1) + '"><span>' + num(k + 1) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg></button>').join('') + '</div>' +
+        '<div class="pl-nav">' +
+          '<button class="pl-prev" data-step="-1"' + (i === 0 ? ' disabled' : '') + ' aria-label="' + S.back + '"><svg class="flip" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg></button>' +
+          (last ? '<button class="pl-next" data-close>' + S.finish + '<svg viewBox="0 0 24 24"><path d="M5 12.5l4.2 4.2L19 7"/></svg></button>'
+                : '<button class="pl-next" data-step="1">' + S.next + '<svg class="flip" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>') +
         '</div>' +
       '</div>';
   };
 
-  const syncSheetSets = () => {
-    const e = DAYS[cur].ex[sheetIdx], arr = dayLog(cur)[e.uid] || [];
+  const syncPlayer = () => {
+    if (pi < 0) return;
+    const d = DAYS[cur], e = d.ex[pi], arr = dayLog(cur)[e.uid] || [];
     let nextK = -1;
-    document.querySelectorAll('#sets .set').forEach((b, k) => {
+    document.querySelectorAll('#pl-sets .set').forEach((b, k) => {
       b.classList.toggle('done', !!arr[k]);
       if (!arr[k] && nextK < 0) nextK = k;
       b.classList.toggle('next', k === nextK);
     });
+    $('#pl-bars').innerHTML = d.ex.map((x, k) => '<i class="' + (k === pi ? 'cur' : '') + '"><b style="transform:scaleX(' + Math.min(1, setsDone(cur, x) / x.sets) + ')"></b></i>').join('');
   };
 
-  const fillSheet = (i, dir) => {
-    Figures.unmount(scroller);
-    sheetIdx = i;
-    const put = () => { scroller.innerHTML = sheetHTML(i); scroller.scrollTop = 0; syncSheetSets(); Figures.mount(scroller); };
+  const fillPlayer = (i, dir) => {
+    Figures.unmount(plBody);
+    pi = i;
+    const put = () => { plBody.innerHTML = playerHTML(i); syncPlayer(); Figures.mount(plBody); };
     if (!dir || reduceMotion) { put(); return; }
-    scroller.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-dir * 30) + 'px)' }], { duration: 130, easing: 'ease-in' })
-      .onfinish = () => { put(); scroller.animate([{ opacity: 0, transform: 'translateX(' + (dir * 40) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1)' }); };
+    const out = P.lang === 'ar' ? -dir : dir;
+    plBody.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-out * 30) + 'px)' }], { duration: 120, easing: 'ease-in' })
+      .onfinish = () => { put(); plBody.animate([{ opacity: 0, transform: 'translateX(' + (out * 40) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: 'cubic-bezier(.2,.9,.25,1)' }); };
   };
 
-  const openSheet = i => {
-    fillSheet(i);
-    wrap.classList.add('open');
-    wrap.setAttribute('aria-hidden', 'false');
-    document.body.classList.add('locked');
-    sheet.style.transform = '';
+  const openPlayer = i => {
+    fillPlayer(i);
+    player.classList.add('open'); player.setAttribute('aria-hidden', 'false');
+    document.body.classList.add('playing');
+    $('#pl-card').style.transform = '';
     buzz(8);
   };
-  const closeSheet = () => {
-    if (!wrap.classList.contains('open')) return;
-    wrap.classList.remove('open');
-    wrap.setAttribute('aria-hidden', 'true');
-    document.body.classList.remove('locked');
-    sheet.style.transform = '';
-    setTimeout(() => { if (!wrap.classList.contains('open')) { Figures.unmount(scroller); sheetIdx = -1; } }, 400);
+  const closePlayer = () => {
+    if (!player.classList.contains('open')) return;
+    player.classList.remove('open'); player.setAttribute('aria-hidden', 'true');
+    document.body.classList.remove('playing');
+    $('#pl-card').style.transform = '';
+    setTimeout(() => { if (!player.classList.contains('open')) { Figures.unmount(plBody); pi = -1; } }, 400);
+  };
+  const stepPlayer = dir => { const n = pi + dir; if (n >= 0 && n < DAYS[cur].ex.length) fillPlayer(n, dir); };
+
+  const toggleSet = k => {
+    const e = DAYS[cur].ex[pi], log = dayLog(cur);
+    const arr = log[e.uid] = (log[e.uid] || []).slice(0, e.sets);
+    while (arr.length < e.sets) arr.push(0);
+    const was = dayProgress(cur);
+    arr[k] = arr[k] ? 0 : 1;
+    save(); syncPlayer(); refreshProgress();
+    if (!arr[k]) return false;
+    buzz(14);
+    if (dayProgress(cur) >= 1 && was < 1) { stopRest(); celebrate(); }
+    else if (e.rest) startRest(e.rest);
+    return true;
   };
 
-  // Drag the sheet down to dismiss (only when scrolled to the top).
+  // Gestures inside the player: swipe sideways to change exercise, pull down to close.
   (() => {
-    let y0 = null, dy = 0, t0 = 0;
-    sheet.addEventListener('touchstart', e => {
-      if (scroller.scrollTop > 0 || matchMedia('(min-width: 900px)').matches) { y0 = null; return; }
-      y0 = e.touches[0].clientY; dy = 0; t0 = Date.now();
+    let x0 = 0, y0 = 0, mode = '', t0 = 0, dy = 0;
+    const card = $('#pl-card');
+    card.addEventListener('touchstart', e => {
+      if (e.target.closest('.pl-how.open')) { mode = 'none'; return; }
+      x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = ''; t0 = Date.now(); dy = 0;
     }, { passive: true });
-    sheet.addEventListener('touchmove', e => {
-      if (y0 == null) return;
-      dy = e.touches[0].clientY - y0;
-      if (dy > 0) { sheet.style.transition = 'none'; sheet.style.transform = 'translateY(' + dy + 'px)'; }
-      else if (dy < -8) y0 = null;
+    card.addEventListener('touchmove', e => {
+      if (mode === 'none') return;
+      const dx = e.touches[0].clientX - x0; dy = e.touches[0].clientY - y0;
+      if (!mode) mode = Math.abs(dx) > Math.abs(dy) ? 'x' : (dy > 0 ? 'y' : 'none');
+      if (mode === 'y' && !matchMedia('(min-width: 900px)').matches) { card.style.transition = 'none'; card.style.transform = 'translateY(' + Math.max(0, dy) + 'px)'; }
     }, { passive: true });
-    sheet.addEventListener('touchend', () => {
-      if (y0 == null) return;
-      sheet.style.transition = '';
-      const fast = dy > 60 && Date.now() - t0 < 250;
-      if (dy > 130 || fast) closeSheet(); else sheet.style.transform = '';
-      y0 = null;
+    card.addEventListener('touchend', e => {
+      const dx = e.changedTouches[0].clientX - x0;
+      if (mode === 'x' && Math.abs(dx) > 60) stepPlayer((dx < 0 ? 1 : -1) * (P.lang === 'ar' ? -1 : 1));
+      if (mode === 'y') {
+        card.style.transition = '';
+        if (dy > 130 || (dy > 60 && Date.now() - t0 < 250)) closePlayer(); else card.style.transform = '';
+      }
+      mode = '';
     });
   })();
 
@@ -340,17 +376,15 @@
   const stopRest = () => { clearInterval(restTick); restEnd = 0; island.classList.remove('show', 'urgent'); };
   const drawRest = () => {
     const left = (restEnd - Date.now()) / 1000;
-    if (left <= 0) { stopRest(); beep(); buzz([180, 90, 180]); toast('Rest over — next set'); return; }
+    if (left <= 0) { stopRest(); beep(); buzz([180, 90, 180]); toast(S.restOver); return; }
     $('#island-time').textContent = fmtTime(Math.ceil(left));
     irFg.style.strokeDashoffset = irC * (1 - left / restTotal);
     island.classList.toggle('urgent', left <= 5);
   };
   island.addEventListener('click', e => {
     const b = e.target.closest('[data-rt]'); if (!b) return;
-    const v = b.dataset.rt;
-    if (v === 'skip') { stopRest(); return; }
-    restEnd += +v * 1000; restTotal = Math.max(restTotal + +v, 1);
-    if (restEnd <= Date.now()) stopRest(); else drawRest();
+    if (b.dataset.rt === 'skip') { stopRest(); return; }
+    restEnd += 15000; restTotal += 15; drawRest();
   });
 
   let actx = null;
@@ -367,24 +401,23 @@
       });
     } catch (e) {}
   };
-  // Keep the screen awake while training (where supported).
   let lock = null;
   const wakeLock = async () => { try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && restEnd) { wakeLock(); drawRest(); } });
 
   /* ── Toast & confetti ────────────────── */
   let toastT = 0;
-  const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
+  const toast = msg => { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2400); };
 
   const celebrate = () => {
-    toast(DAYS[cur].title + ' day complete. Strong work.');
+    toast(S.complete(DAYS[cur].title));
     buzz([40, 60, 40, 60, 120]);
     if (reduceMotion) return;
     const cv = $('#fx'), ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cv.classList.add('on');
     const cs = getComputedStyle(document.body), cols = [cs.getPropertyValue('--a1'), cs.getPropertyValue('--a2'), '#ffffff'];
-    const P = Array.from({ length: 140 }, () => ({
-      x: innerWidth / 2, y: innerHeight * 0.42, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 4,
+    const parts = Array.from({ length: 130 }, () => ({
+      x: innerWidth / 2, y: innerHeight * 0.45, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 4,
       r: Math.random() * 5 + 3, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, c: cols[Math.random() * 3 | 0]
     }));
     const t0 = performance.now();
@@ -392,7 +425,7 @@
       const k = (t - t0) / 2400;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, innerWidth, innerHeight);
       ctx.globalAlpha = Math.max(0, 1 - k * k);
-      P.forEach(p => {
+      parts.forEach(p => {
         p.vy += 0.42; p.vx *= 0.985; p.x += p.vx; p.y += p.vy; p.a += p.va;
         ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.a); ctx.fillStyle = p.c; ctx.fillRect(-p.r, -p.r / 2.5, p.r * 2, p.r / 1.25); ctx.restore();
       });
@@ -402,61 +435,54 @@
   };
 
   /* ── Events ──────────────────────────── */
+  $('#brand').addEventListener('click', e => {
+    e.stopPropagation();
+    const sw = $('#switcher'), open = !sw.classList.contains('open');
+    sw.classList.toggle('open', open); $('#brand').setAttribute('aria-expanded', open);
+  });
+  $('#switcher').addEventListener('click', e => { const b = e.target.closest('[data-profile]'); if (b) switchProfile(b.dataset.profile); });
+  document.addEventListener('click', e => { if (!e.target.closest('#switcher')) closeSwitcher(); });
+
   $('#rail').addEventListener('click', e => { const b = e.target.closest('.pill'); if (b) goDay(+b.dataset.day); });
 
   $('#pane').addEventListener('click', e => {
-    const q = e.target.closest('[data-quick]'); if (q) { logNext(+q.dataset.quick); return; }
-    const o = e.target.closest('[data-open]'); if (o) { openSheet(+o.dataset.open); return; }
+    const o = e.target.closest('[data-open]'); if (o) { openPlayer(+o.dataset.open); return; }
     const nx = e.target.closest('.next-up'); if (nx) { goDay(+nx.dataset.day); return; }
-    if (e.target.closest('#cta')) {
-      const d = DAYS[cur];
-      let i = d.ex.findIndex(x => setsDone(cur, x) < x.sets);
-      openSheet(i < 0 ? 0 : i);
-    }
+    if (e.target.closest('#cta')) { const d = DAYS[cur], i = d.ex.findIndex(x => setsDone(cur, x) < x.sets); openPlayer(i < 0 ? 0 : i); }
   });
 
-  wrap.addEventListener('click', e => {
-    if (e.target.closest('[data-close]')) { closeSheet(); return; }
+  player.addEventListener('click', e => {
+    if (e.target === player || e.target.closest('[data-close]')) { closePlayer(); return; }
     const s = e.target.closest('[data-set]');
-    if (s) {
-      const added = toggleSet(sheetIdx, +s.dataset.set);
-      if (added) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
-      return;
-    }
-    const st = e.target.closest('[data-step]');
-    if (st) { const n = sheetIdx + +st.dataset.step; if (n >= 0 && n < DAYS[cur].ex.length) fillSheet(n, +st.dataset.step); return; }
-    const wb = e.target.closest('[data-w]');
-    if (wb) {
-      const ex = DAYS[cur].ex[sheetIdx], inc = ex.inc || 2.5;
-      const base = store.w[ex.lib] != null ? store.w[ex.lib] : 0;
-      const v = Math.max(0, Math.round((base + +wb.dataset.w * inc) * 100) / 100);
-      store.w[ex.lib] = v; save();
-      const out = $('#w-out'); out.textContent = v;
-      out.classList.remove('bump'); void out.offsetWidth; out.classList.add('bump');
-      buzz(5);
+    if (s) { if (toggleSet(+s.dataset.set)) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); } return; }
+    const st = e.target.closest('[data-step]'); if (st) { stepPlayer(+st.dataset.step); return; }
+    if (e.target.closest('[data-how]') || e.target.closest('.pl-how')) {
+      const h = $('#pl-how'), b = $('.pl-how-btn'), open = !h.classList.contains('open');
+      h.classList.toggle('open', open); b.classList.toggle('on', open);
     }
   });
 
   addEventListener('keydown', e => {
-    if (!wrap.classList.contains('open')) {
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { const k = ORDER.indexOf(cur) + (e.key === 'ArrowRight' ? 1 : -1); if (k >= 0 && k < 7) goDay(ORDER[k]); }
+    const rtl = P.lang === 'ar' ? -1 : 1;
+    const dir = e.key === 'ArrowRight' ? rtl : e.key === 'ArrowLeft' ? -rtl : 0;
+    if (player.classList.contains('open')) {
+      if (e.key === 'Escape') closePlayer();
+      if (dir) stepPlayer(dir);
       return;
     }
-    if (e.key === 'Escape') closeSheet();
-    if (e.key === 'ArrowRight' && sheetIdx < DAYS[cur].ex.length - 1) fillSheet(sheetIdx + 1, 1);
-    if (e.key === 'ArrowLeft' && sheetIdx > 0) fillSheet(sheetIdx - 1, -1);
+    if (e.key === 'Escape') closeSwitcher();
+    if (dir) { const k = ORDER.indexOf(cur) + dir; if (k >= 0 && k < 7) goDay(ORDER[k]); }
   });
 
   // Swipe sideways on the main view to change day.
   (() => {
-    let x0 = 0, y0 = 0, on = false;
+    let x0 = 0, y0 = 0;
     const st = $('#stage');
-    st.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; on = true; }, { passive: true });
+    st.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
     st.addEventListener('touchend', e => {
-      if (!on) return; on = false;
       const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
       if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.6) {
-        const k = ORDER.indexOf(cur) + (dx < 0 ? 1 : -1);
+        const k = ORDER.indexOf(cur) + (dx < 0 ? 1 : -1) * (P.lang === 'ar' ? -1 : 1);
         if (k >= 0 && k < 7) goDay(ORDER[k]);
       }
     });
@@ -465,8 +491,7 @@
   addEventListener('resize', () => placeGlow(false));
 
   /* ── Boot ────────────────────────────── */
-  renderHeader();
-  renderRail();
-  renderPane();
-  requestAnimationFrame(() => document.body.classList.add('ready'));
+  applyProfile();
+  renderAll();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeGlow(false));
 })();
