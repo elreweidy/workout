@@ -22,7 +22,9 @@
       set: 'Set', restLbl: 'Rest', skip: 'Skip', restOver: 'Rest over — next set',
       complete: t => t + ' done. Strong work.',
       restTitle: 'Rest', restSub: 'Muscle is built between sessions. Sleep, eat, walk.', upNext: 'Up next',
-      breatheIn: 'Breathe in', breatheOut: 'Breathe out', note: ''
+      breatheIn: 'Breathe in', breatheOut: 'Breathe out', note: '',
+      video: 'Shorts', swap: 'Swap', swapTitle: 'Swap for an easier fit', original: 'Back to original',
+      swapped: n => 'Swapped to ' + n, noSwap: 'No other options for this one'
     },
     ar: {
       dayShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
@@ -35,44 +37,35 @@
       complete: () => 'برافو عليكِ! خلصتِ تمرين النهارده 🌸',
       restTitle: 'راحة', restSub: 'يوم هادئ — مشي خفيف ٢٠–٣٠ دقيقة واشربي ماء كثير.', upNext: 'التمرين الجاي',
       breatheIn: 'شهيق', breatheOut: 'زفير',
-      note: 'خففي أو توقفي فوراً لو حسيتِ بدوخة أو ألم أو ضيق نفس، واشربي ماء كثير.'
+      note: 'خففي أو توقفي فوراً لو حسيتِ بدوخة أو ألم أو ضيق نفس، واشربي ماء كثير.',
+      video: 'فيديو', swap: 'استبدال', swapTitle: 'اختاري تمرين بديل', original: 'رجوع للتمرين الأصلي',
+      swapped: n => 'تم الاستبدال: ' + n, noSwap: 'لا يوجد بديل لهذا التمرين'
     }
   };
 
   /* ── Programs ────────────────────────── */
   const ORDER = [6, 0, 1, 2, 3, 4, 5];               // week starts Saturday
 
-  const olympusDays = PROGRAM.map(d => {
+  // Raw day plans: slots hold the original exercise; swaps are applied when days are built.
+  const slotsOf = d => (d.rows || []).map(([key, type, sets, reps, rest], i) => ({ uid: d.id + '_' + i, key, type, sets, reps, rest }));
+  const olympusPlan = PROGRAM.map(d => {
     const m = /^(\w+)\s*([AB])?\s*(?:—\s*(.+))?$/.exec(d.focus) || [];
     const kind = (m[1] || 'rest').toLowerCase();
-    return {
-      id: d.id, kind, title: kind[0].toUpperCase() + kind.slice(1), variant: m[2] || '',
-      sub: m[3] ? m[3][0] + m[3].slice(1).toLowerCase() : '',
-      ex: (d.rows || []).map(([k, type, sets, reps, rest], i) => {
-        const L = LIB[k];
-        return { uid: d.id + '_' + i, fig: k, name: L.name, t: L.tEn, steps: L.steps, cue: L.cue, type, sets: +sets || 1, reps, rest };
-      })
-    };
+    return { id: d.id, kind, title: kind[0].toUpperCase() + kind.slice(1), variant: m[2] || '', sub: m[3] ? m[3][0] + m[3].slice(1).toLowerCase() : '', slots: slotsOf(d) };
   });
-  const gentleDays = GENTLE_DAYS.map(d => ({
-    id: d.id, kind: d.kind, title: d.title || '', variant: '', sub: d.sub || '',
-    ex: (d.rows || []).map(([k, type, sets, reps, rest], i) => {
-      const L = GENTLE_LIB[k];
-      return { uid: d.id + '_' + i, fig: L.fig, name: L.name, t: L.t, steps: L.steps, cue: L.cue, type, sets, reps, rest };
-    })
-  }));
+  const gentlePlan = GENTLE_DAYS.map(d => ({ id: d.id, kind: d.kind, title: d.title || '', variant: '', sub: d.sub || '', slots: slotsOf(d) }));
 
   const PROFILES = {
-    olympus: { id: 'olympus', lang: 'en', brand: 'OLYMPUS', label: 'Olympus', desc: 'Push · Pull · Legs', days: olympusDays },
-    gentle:  { id: 'gentle',  lang: 'ar', brand: 'سكينة',   label: 'سكينة',   desc: 'تمارين منزلية هادئة', days: gentleDays, hijab: true }
+    olympus: { id: 'olympus', lang: 'en', brand: 'OLYMPUS', label: 'Olympus', desc: 'Push · Pull · Legs', plan: olympusPlan, lib: LIB, fams: FAMILIES },
+    gentle:  { id: 'gentle',  lang: 'ar', brand: 'سكينة',   label: 'سكينة',   desc: 'تمارين منزلية هادئة', plan: gentlePlan, lib: GENTLE_LIB, fams: GENTLE_FAMILIES, hijab: true }
   };
 
   /* ── Storage ─────────────────────────── */
   const KEY = 'olympus_v3';
-  let store = { log: {}, profile: 'olympus' };
+  let store = { log: {}, swaps: {}, profile: 'olympus' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
-    if (s && s.log) store = Object.assign(store, s);
+    if (s && s.log) store = Object.assign(store, s, { swaps: s.swaps || {} });
     else { const old = JSON.parse(localStorage.getItem('olympus_v2')); if (old && old.log) for (const k in old.log) store.log['olympus|' + k] = old.log[k]; }
   } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
@@ -106,11 +99,33 @@
   let cur = now.getDay();
   let pi = -1;            // exercise index open in the player
 
+  /* ── Exercises & swaps ───────────────── */
+  const famOf = key => P.fams.find(f => f.keys.includes(key)) || null;
+  const swapKey = slot => { const k = store.swaps[P.id + '|' + slot.uid]; return k && P.lib[k] ? k : slot.key; };
+  const makeEx = slot => {
+    const key = swapKey(slot), L = P.lib[key], fam = famOf(slot.key);
+    const rx = key === slot.key ? [slot.sets, slot.reps, slot.rest] : (L.rx || (fam && fam.rx) || [slot.sets, slot.reps, slot.rest]);
+    return {
+      uid: slot.uid, key, orig: slot.key, fam, fig: L.fig || key, name: L.name, en: L.en || L.name, t: L.tEn || L.t || '',
+      steps: L.steps, cue: L.cue, type: slot.type, sets: +rx[0] || 1, reps: rx[1], rest: +rx[2] || 0
+    };
+  };
+  const buildDays = () => { DAYS = {}; P.plan.forEach(d => { DAYS[d.id] = Object.assign({}, d, { ex: d.slots.map(makeEx) }); }); };
+
+  // Up to 3 replacements: same group, easiest first, skipping what's already in today's session.
+  const swapOptions = e => {
+    if (!e.fam) return [];
+    const taken = new Set(DAYS[cur].ex.map(x => x.key));
+    return e.fam.keys.filter(k => k !== e.orig && !taken.has(k) && P.lib[k]).slice(0, 3);
+  };
+  const ytUrl = e => 'https://www.youtube.com/results?search_query=' +
+    encodeURIComponent((P.lang === 'ar' ? e.en + ' women' : e.name + ' proper form') + ' #shorts');
+
   /* ── Profile ─────────────────────────── */
   const applyProfile = () => {
     P = PROFILES[store.profile] || PROFILES.olympus;
     S = STR[P.lang];
-    DAYS = {}; P.days.forEach(d => { DAYS[d.id] = d; });
+    buildDays();
     const ar = P.lang === 'ar';
     document.documentElement.lang = P.lang;
     document.documentElement.dir = ar ? 'rtl' : 'ltr';
@@ -267,10 +282,24 @@
     const d = DAYS[cur], e = d.ex[i];
     const [prim, sec] = (e.t || '').split('|').map(s => s.trim());
     const last = i === d.ex.length - 1;
-    return '<div class="pl-stage" id="pl-stage">' + fig(e, S.how + ' — ' + e.name) +
-        '<button class="pl-how-btn" data-how><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>' + S.how + '</button>' +
-        '<div class="pl-how" id="pl-how"><ol>' + (e.steps || []).map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
+    const opts = swapOptions(e), swapped = e.key !== e.orig;
+    return '<div class="pl-stage" id="pl-stage"><div class="pl-fig">' + fig(e, S.how + ' — ' + e.name) + '</div>' +
+        '<div class="pl-tools">' +
+          '<button class="chip" data-panel="how"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>' + S.how + '</button>' +
+          '<a class="chip" href="' + ytUrl(e) + '" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="4"/><path d="M10.5 9.5v5l4-2.5z" class="fill"/></svg>' + S.video + '</a>' +
+          (e.fam ? '<button class="chip' + (swapped ? ' marked' : '') + '" data-panel="swap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 7h11l-3-3M17 17H6l3 3"/></svg>' + S.swap + '</button>' : '') +
+        '</div>' +
+        '<div class="pl-over" id="pl-how"><ol>' + (e.steps || []).map(s => '<li>' + esc(s) + '</li>').join('') + '</ol>' +
           (e.cue ? '<p class="pl-cue">' + esc(e.cue) + '</p>' : '') + '</div>' +
+        (e.fam ? '<div class="pl-over pl-swap" id="pl-swap"><h3>' + S.swapTitle + '</h3>' +
+          (opts.length ? opts.map(k => {
+            const L = P.lib[k];
+            const rx = L.rx || (e.fam && e.fam.rx) || [e.sets, e.reps, e.rest];
+            return '<button class="opt" data-swap="' + k + '"><span class="thumb">' + Figures.render(L.fig || k, { hijab: !!P.hijab, label: L.name }) + '</span>' +
+              '<span class="opt-t"><b>' + esc(L.name) + '</b><span>' + esc(((L.tEn || L.t || '').split('|')[0]).trim()) + ' · ' + num(rx[0]) + ' × ' + esc(num(rx[1])) + '</span></span></button>';
+          }).join('') : '<p class="opt-none">' + S.noSwap + '</p>') +
+          (swapped ? '<button class="opt opt-reset" data-swap="' + e.orig + '"><span class="opt-t"><b>' + S.original + '</b><span>' + esc(P.lib[e.orig].name) + '</span></span></button>' : '') +
+        '</div>' : '') +
       '</div>' +
       '<div class="pl-panel">' +
         '<div class="pl-meta"><span class="tag">' + (S.type[e.type] || '') + '</span><span class="pl-count">' + num(pad2(i + 1)) + ' / ' + num(pad2(d.ex.length)) + '</span></div>' +
@@ -302,7 +331,7 @@
   const fillPlayer = (i, dir) => {
     Figures.unmount(plBody);
     pi = i;
-    const put = () => { plBody.innerHTML = playerHTML(i); syncPlayer(); Figures.mount(plBody); };
+    const put = () => { plBody.innerHTML = playerHTML(i); syncPlayer(); fitThumbs(plBody); Figures.mount(plBody.querySelector('.pl-fig')); };
     if (!dir || reduceMotion) { put(); return; }
     const out = P.lang === 'ar' ? -dir : dir;
     plBody.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-out * 30) + 'px)' }], { duration: 120, easing: 'ease-in' })
@@ -322,6 +351,17 @@
     document.body.classList.remove('playing');
     $('#pl-card').style.transform = '';
     setTimeout(() => { if (!player.classList.contains('open')) { Figures.unmount(plBody); pi = -1; } }, 400);
+  };
+  // Replace the open exercise; the choice is saved per slot and survives reloads.
+  const setSwap = key => {
+    const e = DAYS[cur].ex[pi], k = P.id + '|' + e.uid;
+    if (key === e.orig) delete store.swaps[k]; else store.swaps[k] = key;
+    delete dayLog(cur)[e.uid];
+    save(); buildDays();
+    const ne = DAYS[cur].ex[pi];
+    renderPane(); refreshProgress();
+    fillPlayer(pi, 1);
+    toast(S.swapped(ne.name)); buzz(10);
   };
   const stepPlayer = dir => { const n = pi + dir; if (n >= 0 && n < DAYS[cur].ex.length) fillPlayer(n, dir); };
 
@@ -344,7 +384,7 @@
     let x0 = 0, y0 = 0, mode = '', t0 = 0, dy = 0;
     const card = $('#pl-card');
     card.addEventListener('touchstart', e => {
-      if (e.target.closest('.pl-how.open')) { mode = 'none'; return; }
+      if (e.target.closest('.pl-over.open')) { mode = 'none'; return; }
       x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; mode = ''; t0 = Date.now(); dy = 0;
     }, { passive: true });
     card.addEventListener('touchmove', e => {
@@ -456,10 +496,15 @@
     const s = e.target.closest('[data-set]');
     if (s) { if (toggleSet(+s.dataset.set)) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); } return; }
     const st = e.target.closest('[data-step]'); if (st) { stepPlayer(+st.dataset.step); return; }
-    if (e.target.closest('[data-how]') || e.target.closest('.pl-how')) {
-      const h = $('#pl-how'), b = $('.pl-how-btn'), open = !h.classList.contains('open');
-      h.classList.toggle('open', open); b.classList.toggle('on', open);
+    const sw = e.target.closest('[data-swap]'); if (sw) { setSwap(sw.dataset.swap); return; }
+    const pb = e.target.closest('[data-panel]');
+    if (pb) {
+      const id = 'pl-' + pb.dataset.panel, open = !$('#' + id).classList.contains('open');
+      document.querySelectorAll('.pl-over').forEach(o => o.classList.toggle('open', open && o.id === id));
+      document.querySelectorAll('[data-panel]').forEach(b => b.classList.toggle('on', open && b === pb));
+      return;
     }
+    if (e.target.closest('#pl-how')) { $('#pl-how').classList.remove('open'); document.querySelectorAll('[data-panel]').forEach(b => b.classList.remove('on')); }
   });
 
   addEventListener('keydown', e => {

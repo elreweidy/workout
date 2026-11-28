@@ -2,32 +2,8 @@
    row = [libKey, type, sets, reps, restSec] */
 const LIB = {
   /* ── WARM-UPS ─────────────────────────── */
-  press_prep: {
-    name: "Press & Shoulder Prep", equip: "Bench, Dumbbells", 
-    tEn: "Shoulder & Chest Joint Prep",
-    steps: ["Arm circles and towel shoulder pass-throughs — 30s each.", "10 scapular push-ups to switch on the serratus.", "2 ramp-up sets of the first press: 50% × 10, then 75% × 5."],
-    cue: "Warm, not tired — ramp-up sets should feel fast and crisp."
-  },
-  pull_prep: {
-    name: "Pull & Hinge Prep", equip: "Dumbbells", 
-    tEn: "Upper Back, Lats & Hips",
-    steps: ["Cat-cow and open-book thoracic rotations — 8 each side.", "15 light reverse flyes with the lightest dumbbells.", "2 ramp-up sets of the first row: 50% × 10, then 75% × 5."],
-    cue: "Groove the hip hinge and feel the upper back switch on."
-  },
-  leg_prep: {
-    name: "Leg Prep", equip: "Bodyweight", 
-    tEn: "Hips, Knees & Ankles",
-    steps: ["2 minutes of easy marching or skipping in place.", "Bodyweight squats × 15, walking lunges × 10, leg swings × 10/side.", "2 ramp-up sets of the first squat: empty bar × 10, then 60% × 5."],
-    cue: "Open the hips and ankles before the bar goes on your back."
-  },
 
   /* ── PUSH ─────────────────────────────── */
-  bb_ohp: {
-    name: "Standing Barbell Overhead Press", equip: "Barbell", inc: 2.5,
-    tEn: "Front & Side Delts | Triceps, Upper Chest",
-    steps: ["Grip just outside the shoulders, forearms vertical, glutes and abs braced.", "Press in a straight line — move your head back, then through once the bar passes.", "Finish with biceps by the ears; lower under control to the collarbones."],
-    cue: "Squeeze the bar hard and keep the ribs down — no leaning back to finish reps."
-  },
   db_incline_press: {
     name: "Incline Dumbbell Press", equip: "Dumbbells, Bench", inc: 2,
     tEn: "Upper Chest | Front Delts, Triceps",
@@ -71,7 +47,7 @@ const LIB = {
     cue: "Imagine hugging a giant tree — chest leads, arms follow."
   },
   deficit_pushup: {
-    name: "Deficit Push-Ups (on Dumbbells)", equip: "Dumbbells", 
+    name: "Deficit Push-Ups (on Dumbbells)", equip: "Dumbbells", rx: ['3', '8-15', 90], 
     tEn: "Chest | Front Delts, Triceps",
     steps: ["Grip two hex dumbbells on the floor, shoulder-width apart.", "Lower the chest below hand level for a deep stretch.", "Push up as one rigid plank — stop 1-2 reps before form breaks."],
     cue: "Squeeze glutes and abs so the hips never sag."
@@ -139,7 +115,7 @@ const LIB = {
     cue: "Your hand is a hook — pull from the elbow."
   },
   db_pullover: {
-    name: "Dumbbell Pullover", equip: "Dumbbell, Bench", img: null, inc: 2,
+    name: "Dumbbell Pullover", equip: "Dumbbell, Bench", inc: 2,
     tEn: "Lats | Chest, Serratus",
     steps: ["Lie on the bench holding one dumbbell over the chest with both hands.", "With slightly bent elbows, lower it behind your head to a deep lat stretch.", "Pull it back over the chest by driving the elbows toward the hips."],
     cue: "No pull-up bar? This is your vertical-pull substitute — feel the lats, not the triceps."
@@ -200,41 +176,11 @@ const LIB = {
   },
 
   /* ── LEGS ─────────────────────────────── */
-  bb_back_squat: {
-    name: "Barbell Back Squat", equip: "Barbell", inc: 2.5,
-    tEn: "Quads & Glutes | Adductors, Core",
-    steps: ["Bar on the upper traps, feet shoulder-width, toes slightly out.", "Brace, then sit down between your hips to at least parallel.", "Drive up through the whole foot, knees tracking over the toes."],
-    cue: "Big breath and brace before every single rep."
-  },
-  bb_front_squat: {
-    name: "Barbell Front Squat", equip: "Barbell", inc: 2.5,
-    tEn: "Quads | Glutes, Upper Back",
-    steps: ["Bar on the front delts, elbows high, fingertips under the bar.", "Squat straight down with an upright torso, below parallel.", "Drive up leading with the elbows."],
-    cue: "If the elbows drop, the bar rolls — keep them pointing forward the whole rep."
-  },
-  bss: {
-    name: "Bulgarian Split Squat", equip: "Dumbbells, Bench", inc: 2,
-    tEn: "Quads & Glutes (Single-Leg)",
-    steps: ["Rear foot laces-down on the bench, front foot a long stride ahead.", "Drop the back knee straight down until the front thigh is parallel.", "Drive through the front foot — the back leg is only for balance."],
-    cue: "Slight forward lean = more glute; upright torso = more quad."
-  },
   heel_goblet: {
     name: "Heel-Elevated Goblet Squat", equip: "Dumbbell, Plates", inc: 2,
     tEn: "Quads (Deep Knee Bend)",
     steps: ["Heels on small plates, one dumbbell held vertically at the chest.", "Squat straight down as deep as possible, knees travelling past the toes.", "Stand up without locking out to keep tension on the quads."],
     cue: "Slow 3-second descent — this one is about quad burn, not load."
-  },
-  db_step_up: {
-    name: "Dumbbell Step-Ups", equip: "Dumbbells, Bench", inc: 2,
-    tEn: "Quads & Glutes (Single-Leg)",
-    steps: ["Place one whole foot on the bench, dumbbells at your sides.", "Drive up through the elevated heel until standing tall.", "Step down slowly — don't push off the floor foot."],
-    cue: "All the work comes from the top leg — the bottom foot is just along for the ride."
-  },
-  db_walking_lunge: {
-    name: "Dumbbell Walking Lunges", equip: "Dumbbells", inc: 2,
-    tEn: "Glutes & Quads",
-    steps: ["Take a long, controlled step forward.", "Drop the back knee straight toward the floor.", "Push through the front heel into the next step."],
-    cue: "Torso tall and weight on the front heel."
   },
   db_reverse_lunge: {
     name: "Dumbbell Reverse Lunges", equip: "Dumbbells", inc: 2,
@@ -254,20 +200,8 @@ const LIB = {
     steps: ["Dumbbells in front of the thighs, knees softly bent.", "Push the hips back, keeping the dumbbells close to the legs.", "Stop at a deep hamstring stretch, then squeeze the glutes to stand."],
     cue: "Slow 3-second lowering — the stretch builds the hamstrings."
   },
-  bb_hip_thrust: {
-    name: "Barbell Hip Thrust", equip: "Barbell, Bench", inc: 5,
-    tEn: "Glutes",
-    steps: ["Upper back on the bench edge, bar over the hip crease (use a towel pad).", "Drive through the heels until the torso is flat, chin tucked.", "Hold the squeeze 1-2 seconds, lower under control."],
-    cue: "Ribs down at the top — lift with the hips, not by arching the lower back."
-  },
-  db_hip_thrust: {
-    name: "Dumbbell Hip Thrust", equip: "Dumbbell, Bench", inc: 2,
-    tEn: "Glutes",
-    steps: ["Upper back on the bench, a heavy dumbbell resting on the hips.", "Drive through the heels until the torso is flat.", "Squeeze the glutes for 2 seconds at the top."],
-    cue: "Chin tucked, eyes forward — it keeps the pelvis tucked too."
-  },
   db_leg_curl: {
-    name: "Dumbbell Lying Leg Curl", equip: "Dumbbell, Bench", img: null, inc: 1,
+    name: "Dumbbell Lying Leg Curl", equip: "Dumbbell, Bench", inc: 1,
     tEn: "Hamstrings (Knee Flexion)",
     steps: ["Lie face-down on the bench, knees at the edge, a dumbbell squeezed between the feet.", "Curl the heels toward the glutes.", "Lower slowly to almost straight legs."],
     cue: "Start light — the foot grip is the limit. Hamstrings need this knee-bend work, not just hinges."
@@ -286,29 +220,11 @@ const LIB = {
   },
 
   /* ── CORE & POSTURE ───────────────────── */
-  decline_crunch: {
-    name: "Weighted Decline Crunch", equip: "Decline Bench, Dumbbell", inc: 2,
-    tEn: "Upper & Mid Abs",
-    steps: ["Hook the feet on the decline bench, dumbbell held on the chest.", "Curl the ribs toward the pelvis — round the spine, don't just hinge.", "Lower slowly until the lower back touches the pad."],
-    cue: "Exhale hard at the top to fully shorten the abs."
-  },
-  decline_twist: {
-    name: "Decline Bench Russian Twist", equip: "Decline Bench", 
-    tEn: "Obliques",
-    steps: ["Sit on the decline bench, feet hooked, lean back to about 45°.", "Rotate the torso side to side, hands together in front.", "Hold a dumbbell once 15 per side feels easy."],
-    cue: "Turn the ribs, not just the arms."
-  },
   russian_twist: {
     name: "Weighted Russian Twist", equip: "Dumbbell", inc: 1,
     tEn: "Obliques | Rotation",
     steps: ["Sit with knees bent, lean back slightly, feet up or down.", "Hold a dumbbell and rotate the torso side to side.", "Keep the core braced at a controlled tempo."],
     cue: "Rotate from the ribs — the dumbbell follows the chest."
-  },
-  suitcase_carry: {
-    name: "Dumbbell Suitcase Carry", equip: "Dumbbell", inc: 2,
-    tEn: "Obliques & QL (Anti-Lean)",
-    steps: ["Hold one heavy dumbbell at your side like a suitcase.", "Walk slowly with tall posture and level shoulders.", "Switch hands halfway — resist leaning toward the weight."],
-    cue: "Imagine balancing a glass of water on your head."
   },
   dead_bug: {
     name: "Dead Bug", equip: "Bodyweight", 
@@ -319,7 +235,7 @@ const LIB = {
   reverse_crunch: {
     name: "Bench Reverse Crunch", equip: "Bench", 
     tEn: "Lower Abs",
-    steps: ["Lie on the bench gripping it behind your head, knees bent 90°.", "Curl the hips up off the bench, bringing the knees toward the chest.", "Lower slowly until the hips just touch down."],
+    steps: ["Lie on the floor, hands flat by your hips, knees bent 90°.", "Curl the hips off the floor, bringing the knees toward the chest.", "Lower slowly until the hips just touch down."],
     cue: "Curl the pelvis — don't just swing the legs."
   },
   lying_leg_raise: {
@@ -335,13 +251,13 @@ const LIB = {
     cue: "Move like a closing book."
   },
   side_plank: {
-    name: "Side Plank", equip: "Bodyweight", img: null,
+    name: "Side Plank", equip: "Bodyweight", rx: ['3', '30s/side', 45], img: null,
     tEn: "Obliques & QL",
     steps: ["Forearm under the shoulder, feet stacked, body in one straight line.", "Lift the hips and hold without sagging.", "Switch sides after each hold."],
     cue: "Squeeze the glutes and push the floor away."
   },
   superman: {
-    name: "Superman Holds", equip: "Bodyweight", 
+    name: "Superman Holds", equip: "Bodyweight", rx: ['3', '30s', 45], 
     tEn: "Lower Back Erectors | Glutes",
     steps: ["Lie face-down, arms extended forward.", "Lift arms, chest and legs off the floor together.", "Squeeze the glutes and lower back and hold."],
     cue: "Look at the floor to keep the neck neutral."
@@ -357,18 +273,199 @@ const LIB = {
     tEn: "Neck Extensors",
     steps: ["Lie face-down on the bench, head just off the edge.", "Lift the head until level with the spine.", "Hold briefly and lower with control."],
     cue: "The antidote to phone neck — gentle and controlled."
+  },
+  /* ── HOME-GYM EXTRAS (swap options) ─── */
+  pushup: {
+    name: "Push-Ups", equip: "Bodyweight", fig: 'deficit_pushup', rx: ['3', '8-15', 75],
+    tEn: "Chest | Front Delts, Triceps",
+    steps: ["Hands just wider than the shoulders, body in one straight line.", "Lower until the chest is a fist above the floor.", "Push the floor away and lock out."],
+    cue: "Glutes and abs tight — the hips move with the chest."
+  },
+  close_pushup: {
+    name: "Close-Grip Push-Ups", equip: "Bodyweight", fig: 'deficit_pushup', rx: ['3', '8-15', 75],
+    tEn: "Triceps | Chest",
+    steps: ["Hands under the shoulders, elbows pointing back.", "Lower with the elbows brushing your ribs.", "Press up and squeeze the triceps at the top."],
+    cue: "Elbows stay tucked the whole way."
+  },
+  db_standing_press: {
+    name: "Standing Dumbbell Shoulder Press", equip: "Dumbbells", inc: 2,
+    tEn: "Front & Side Delts | Triceps",
+    steps: ["Stand tall, dumbbells at shoulder height, palms forward.", "Press straight up until the arms are nearly locked.", "Lower under control back to the shoulders."],
+    cue: "Squeeze glutes and abs — no leaning back."
+  },
+  arnold_press: {
+    name: "Seated Arnold Press", equip: "Dumbbells, Bench", fig: 'db_seated_press', inc: 2,
+    tEn: "Front & Side Delts | Triceps",
+    steps: ["Sit upright, dumbbells in front of the face, palms facing you.", "Rotate the palms forward as you press up.", "Reverse the rotation on the way down."],
+    cue: "Smooth rotation — no jerking at the bottom."
+  },
+  ez_upright_row: {
+    name: "EZ Bar Upright Row", equip: "EZ Bar", inc: 2.5,
+    tEn: "Side Delts | Traps",
+    steps: ["Hold the EZ bar in front of the thighs, hands shoulder-width.", "Pull up leading with the elbows to chest height.", "Lower slowly to full arm length."],
+    cue: "Elbows above the hands, stop at chest height."
+  },
+  db_upright_row: {
+    name: "Dumbbell Upright Row", equip: "Dumbbells", inc: 1,
+    tEn: "Side Delts | Traps",
+    steps: ["Dumbbells in front of the thighs, palms facing you.", "Pull up leading with the elbows to chest height.", "Lower slowly to full arm length."],
+    cue: "Elbows lead, wrists stay relaxed."
+  },
+  incline_y_raise: {
+    name: "Incline Y-Raise", equip: "Dumbbells, Bench", fig: 'cs_rear_fly', inc: 1,
+    tEn: "Rear Delts & Lower Traps | Posture",
+    steps: ["Lie chest-down on the incline bench, light dumbbells hanging.", "Raise the arms up and out into a Y, thumbs up.", "Pause, then lower slowly."],
+    cue: "Very light — feel it between the shoulder blades."
+  },
+  db_curl: {
+    name: "Alternating Dumbbell Curl", equip: "Dumbbells", fig: 'db_hammer', inc: 1,
+    tEn: "Biceps",
+    steps: ["Stand tall, dumbbells at your sides, palms forward.", "Curl one arm up while the elbow stays pinned.", "Lower slowly, then curl the other arm."],
+    cue: "No swinging — the elbows never move forward."
+  },
+  ez_row: {
+    name: "EZ Bar Bent-Over Row", equip: "EZ Bar", fig: 'bb_row', inc: 2.5,
+    tEn: "Mid Back & Lats | Rear Delts",
+    steps: ["Hinge to about 45°, EZ bar at arm's length.", "Row to the belly button, elbows driving back.", "Lower to a full stretch with control."],
+    cue: "Shorter than a barbell — easy in a small room."
+  },
+  db_goblet_squat: {
+    name: "Goblet Squat", equip: "Dumbbell", fig: 'heel_goblet', inc: 2,
+    tEn: "Quads & Glutes",
+    steps: ["Hold one dumbbell vertically against your chest, feet shoulder-width.", "Sit down between your heels, chest tall.", "Drive up through the whole foot."],
+    cue: "Elbows inside the knees at the bottom."
+  },
+  db_squat: {
+    name: "Dumbbell Squat (at sides)", equip: "Dumbbells", fig: 'heel_goblet', inc: 2,
+    tEn: "Quads & Glutes",
+    steps: ["Dumbbells hanging at your sides, feet shoulder-width.", "Squat down with a tall chest until thighs are parallel.", "Stand up through the whole foot."],
+    cue: "Lets you go heavier than a goblet squat once grip allows."
+  },
+  db_split_squat: {
+    name: "Dumbbell Split Squat", equip: "Dumbbells", fig: 'db_reverse_lunge', inc: 2,
+    tEn: "Quads & Glutes | Balance",
+    steps: ["Take a long stride stance, dumbbells at your sides.", "Drop the back knee straight down toward the floor.", "Push through the front foot. Finish all reps, then switch."],
+    cue: "Feet stay planted — no stepping, perfect for tight spaces."
+  },
+  db_glute_bridge: {
+    name: "Dumbbell Glute Bridge (floor)", equip: "Dumbbell", fig: 'bridge', inc: 2,
+    tEn: "Glutes | Hamstrings",
+    steps: ["Lie on the floor, knees bent, a dumbbell resting on your hips.", "Drive through the heels until hips and knees line up.", "Squeeze the glutes for 2 seconds, lower slowly."],
+    cue: "All on the floor — no bench needed."
+  },
+  sl_glute_bridge: {
+    name: "Single-Leg Glute Bridge", equip: "Bodyweight", fig: 'bridge', rx: ['3', '10/leg', 60],
+    tEn: "Glutes | Hamstrings",
+    steps: ["Lie on the floor, one foot planted, the other leg raised.", "Drive through the planted heel to lift the hips.", "Lower slowly. Finish the side, then switch."],
+    cue: "Keep the hips level — don't let one side drop."
+  },
+  db_calf: {
+    name: "Standing Dumbbell Calf Raise", equip: "Dumbbells", fig: 'sl_calf', inc: 2,
+    tEn: "Calves",
+    steps: ["Stand on both feet holding dumbbells at your sides.", "Rise as high as possible onto the toes.", "Lower slowly to a full stretch."],
+    cue: "Pause at the top and the bottom."
+  },
+  db_crunch: {
+    name: "Dumbbell Floor Crunch", equip: "Dumbbell", fig: 'weighted_crunch', inc: 1,
+    tEn: "Upper Abs",
+    steps: ["Lie on the floor, knees bent, a dumbbell held on the chest.", "Curl the ribs toward the hips.", "Lower slowly without resting the head."],
+    cue: "Round the spine — don't just lift the head."
+  },
+  plank: {
+    name: "Plank", equip: "Bodyweight", fig: 'rkc_plank', rx: ['3', '30-45s', 45],
+    tEn: "Deep Core",
+    steps: ["Forearms under the shoulders, body in one straight line.", "Squeeze glutes and abs hard.", "Breathe and hold."],
+    cue: "Pull elbows toward toes for a harder plank."
+  },
+  hollow_hold: {
+    name: "Hollow Body Hold", equip: "Bodyweight", rx: ['3', '20-30s', 45],
+    tEn: "Full Abs",
+    steps: ["Lie on your back, arms overhead, legs straight.", "Lift arms, shoulders and legs a few inches off the floor.", "Press the lower back down and hold."],
+    cue: "Bend the knees if the lower back lifts."
+  },
+  bicycle: {
+    name: "Bicycle Crunches", equip: "Bodyweight", rx: ['3', '12/side', 45],
+    tEn: "Obliques | Abs",
+    steps: ["Lie on your back, hands by the ears, legs up.", "Bring one elbow toward the opposite knee as the other leg extends.", "Alternate slowly."],
+    cue: "Slow and controlled beats fast."
+  },
+  bird_dog: {
+    name: "Bird-Dog", equip: "Bodyweight", rx: ['2', '8/side', 45],
+    tEn: "Lower Back & Core | Posture",
+    steps: ["On hands and knees, back flat.", "Reach one arm forward and the opposite leg back.", "Hold 2 seconds, return, switch sides."],
+    cue: "Hips stay level — imagine a glass of water on your back."
+  },
+  db_sa_press: {
+    name: "Single-Arm Standing Dumbbell Press", equip: "Dumbbell", fig: 'db_standing_press', inc: 2,
+    tEn: "Front & Side Delts | Core",
+    steps: ["Stand tall, one dumbbell at shoulder height.", "Press straight up without leaning sideways.", "Lower slowly. Finish the side, then switch."],
+    cue: "Brace the abs — your core fights the lean."
+  },
+  ez_oh_tri: {
+    name: "Seated EZ Bar Overhead Extension", equip: "EZ Bar, Bench", fig: 'db_oh_tri', inc: 2.5,
+    tEn: "Triceps Long Head",
+    steps: ["Sit upright, EZ bar overhead with a narrow grip.", "Lower it behind your head, elbows pointing up.", "Extend back up without flaring the elbows."],
+    cue: "Elbows stay close to the head."
+  },
+  db_skull: {
+    name: "Dumbbell Lying Triceps Extension", equip: "Dumbbells, Bench", fig: 'ez_skull', inc: 1,
+    tEn: "Triceps",
+    steps: ["Lie on the bench, dumbbells over the shoulders, palms facing.", "Bend only the elbows to lower them beside your head.", "Extend back up."],
+    cue: "Upper arms stay still — only the forearms move."
+  },
+  db_sumo_squat: {
+    name: "Dumbbell Sumo Squat", equip: "Dumbbell", fig: 'heel_goblet', inc: 2,
+    tEn: "Glutes & Inner Thighs | Quads",
+    steps: ["Wide stance, toes out, one dumbbell hanging between the legs.", "Sit straight down, knees pushing out.", "Stand up squeezing the glutes."],
+    cue: "Chest tall, knees follow the toes."
+  },
+  db_front_squat: {
+    name: "Dumbbell Front Squat", equip: "Dumbbells", fig: 'heel_goblet', inc: 2,
+    tEn: "Quads | Glutes",
+    steps: ["Rest two dumbbells on the front of your shoulders.", "Squat down with an upright torso.", "Drive up through the whole foot."],
+    cue: "Elbows high so the dumbbells stay put."
+  },
+  sl_db_rdl: {
+    name: "Single-Leg Dumbbell RDL", equip: "Dumbbell", fig: 'db_rdl', inc: 1,
+    tEn: "Hamstrings & Glutes | Balance",
+    steps: ["Stand on one leg, dumbbell in the opposite hand.", "Hinge forward as the free leg reaches back.", "Return to standing. Finish the side, then switch."],
+    cue: "Hips stay square to the floor."
+  },
+  ez_rdl: {
+    name: "EZ Bar Romanian Deadlift", equip: "EZ Bar", fig: 'bb_rdl', inc: 2.5,
+    tEn: "Hamstrings & Glutes",
+    steps: ["Hold the EZ bar at the thighs, knees soft.", "Push the hips back, bar sliding down the legs.", "Stop at a deep hamstring stretch, then stand."],
+    cue: "Shorter bar, same hinge — handy in a small room."
+  },
+  bw_calf: {
+    name: "Bodyweight Calf Raise", equip: "Bodyweight", fig: 'sl_calf', rx: ['3', '20-25', 30],
+    tEn: "Calves",
+    steps: ["Stand on both feet, hand on a wall for balance.", "Rise as high as possible onto the toes.", "Lower slowly to the floor."],
+    cue: "Slow reps — 2 seconds up, 2 seconds down."
+  },
+  chin_tuck: {
+    name: "Chin Tucks", equip: "Bodyweight", fig: 'neck_flex', rx: ['2', '12-15', 30],
+    tEn: "Deep Neck Flexors | Posture",
+    steps: ["Stand or sit tall, eyes level.", "Glide the chin straight back, making a double chin.", "Hold 3 seconds and release."],
+    cue: "Move straight back — don't tilt the head down."
+  },
+  neck_iso: {
+    name: "Hand-Resisted Neck Holds", equip: "Bodyweight", fig: 'neck_flex', rx: ['2', '4 × 10s', 30],
+    tEn: "Neck (all directions)",
+    steps: ["Place a hand on your forehead and push the head into it.", "Hold 10 seconds without letting the head move.", "Repeat on the back and both sides."],
+    cue: "Gentle pressure, steady breathing."
   }
 };
 
 const PROGRAM = [
     { day: "Saturday", id: 6, focus: "PUSH B — SHOULDERS", rows: [
-      ['bb_ohp',           'main',    '4', '5-8',      150],
+      ['db_seated_press',  'main',    '4', '6-10',     120],
       ['db_incline_press', 'main',    '3', '8-12',     120],
       ['db_lateral',       'main',    '4', '12-20',     60],
       ['ez_cgbp',          'main',    '3', '8-10',     120],
       ['db_oh_tri',        'bonus',   '3', '10-15',     75],
       ['deficit_pushup',   'bonus',   '2', 'AMRAP',     90],
-      ['suitcase_carry',   'abs',     '3', '40s/side',  60],
+      ['plank',            'abs',     '3', '30-45s',    45],
       ['scap_pushup',      'posture', '2', '12-15',     45]
     ]},
     { day: "Sunday", id: 0, focus: "PULL B — THICKNESS", rows: [
@@ -379,11 +476,11 @@ const PROGRAM = [
       ['cs_rear_fly',      'bonus',   '3', '15-20',     60],
       ['db_hammer',        'bonus',   '3', '10-12',     60],
       ['ez_reverse_curl',  'bonus',   '2', '12-15',     60],
-      ['decline_crunch',   'abs',     '3', '10-15',     60]
+      ['db_crunch',        'abs',     '3', '12-15',     60]
     ]},
     { day: "Monday", id: 1, focus: "LEGS A — QUADS", rows: [
-      ['bb_back_squat',    'main',    '4', '5-8',      180],
-      ['bss',              'main',    '3', '8-10/leg',  90],
+      ['db_goblet_squat',  'main',    '4', '8-12',     120],
+      ['db_split_squat',   'main',    '3', '8-10/leg',  90],
       ['heel_goblet',      'main',    '3', '12-15',     90],
       ['db_leg_curl',      'bonus',   '3', '10-15',     75],
       ['sl_calf',          'bonus',   '4', '10-15/leg', 45],
@@ -412,8 +509,8 @@ const PROGRAM = [
     ]},
     { day: "Thursday", id: 4, focus: "LEGS B — POSTERIOR", rows: [
       ['bb_rdl',           'main',    '4', '6-10',     150],
-      ['bb_front_squat',   'main',    '3', '6-8',      150],
-      ['bb_hip_thrust',    'main',    '3', '8-12',     120],
+      ['db_squat',         'main',    '3', '10-12',    120],
+      ['db_glute_bridge',  'main',    '3', '10-15',     90],
       ['db_reverse_lunge', 'bonus',   '3', '10/leg',    90],
       ['db_leg_curl',      'bonus',   '3', '12-15',     60],
       ['seated_calf',      'bonus',   '4', '15-20',     45],
@@ -421,4 +518,27 @@ const PROGRAM = [
       ['prone_neck',       'posture', '2', '15-20',     45]
     ]},
     { day: "Friday", id: 5, focus: "REST" }
+];
+
+/* Swap groups: same muscle, your equipment only, easiest first.
+   A slot's group is the first group that lists its original exercise.
+   rx = default [sets, reps, rest] for a swapped-in exercise (an exercise's own rx wins). */
+const FAMILIES = [
+  { id: 'chest',      rx: ['3', '8-12', 90],    keys: ['pushup', 'db_bench', 'db_incline_press', 'db_fly', 'db_incline_fly', 'deficit_pushup'] },
+  { id: 'press',      rx: ['3', '8-12', 90],    keys: ['db_seated_press', 'db_standing_press', 'arnold_press', 'db_sa_press', 'db_incline_press'] },
+  { id: 'side_delts', rx: ['3', '12-15', 60],   keys: ['db_lateral', 'db_seated_lateral', 'db_upright_row', 'ez_upright_row'] },
+  { id: 'rear_delts', rx: ['3', '12-20', 60],   keys: ['db_rear_raise', 'cs_rear_fly', 'incline_y_raise', 'scap_pushup'] },
+  { id: 'triceps',    rx: ['3', '10-12', 75],   keys: ['db_oh_tri', 'close_pushup', 'ez_oh_tri', 'db_skull', 'ez_skull', 'ez_cgbp'] },
+  { id: 'back',       rx: ['3', '8-12', 90],    keys: ['db_row', 'cs_db_row', 'ez_row', 'bb_row', 'db_pullover', 'pendlay_row'] },
+  { id: 'hinge',      rx: ['3', '8-10', 120],   keys: ['db_rdl', 'bb_rdl', 'ez_rdl', 'sl_db_rdl', 'bb_deadlift'] },
+  { id: 'traps',      rx: ['3', '10-15', 60],   keys: ['db_shrug', 'bb_shrug', 'db_upright_row', 'ez_upright_row'] },
+  { id: 'biceps',     rx: ['3', '10-12', 60],   keys: ['db_curl', 'db_hammer', 'ez_curl', 'db_conc_curl', 'db_incline_curl', 'ez_reverse_curl'] },
+  { id: 'quads',      rx: ['3', '10-12', 90],   keys: ['db_goblet_squat', 'db_squat', 'db_split_squat', 'db_reverse_lunge', 'db_sumo_squat', 'db_front_squat', 'heel_goblet'] },
+  { id: 'hamstrings', rx: ['3', '10-12', 75],   keys: ['db_leg_curl', 'db_rdl', 'sl_glute_bridge', 'ez_rdl', 'sl_db_rdl', 'bb_rdl'] },
+  { id: 'glutes',     rx: ['3', '10-15', 75],   keys: ['db_glute_bridge', 'sl_glute_bridge', 'db_sumo_squat', 'db_reverse_lunge', 'db_rdl'] },
+  { id: 'calves',     rx: ['4', '12-20', 45],   keys: ['bw_calf', 'db_calf', 'sl_calf', 'seated_calf'] },
+  { id: 'abs',        rx: ['3', '10-15', 45],   keys: ['dead_bug', 'db_crunch', 'reverse_crunch', 'plank', 'lying_leg_raise', 'hollow_hold', 'v_ups'] },
+  { id: 'obliques',   rx: ['3', '12/side', 45], keys: ['side_plank', 'russian_twist', 'bicycle', 'dead_bug'] },
+  { id: 'posture',    rx: ['2', '12-15', 45],   keys: ['superman', 'wall_angel', 'scap_pushup', 'bird_dog'] },
+  { id: 'neck',       rx: ['2', '15-20', 45],   keys: ['chin_tuck', 'neck_flex', 'prone_neck', 'neck_iso', 'wall_angel'] }
 ];

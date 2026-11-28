@@ -344,4 +344,38 @@
     { h: [74, 104], t: -90, hd: 0, ln: [104, AY], lf: [101, AY], an: { a: [90, 0] }, af: { a: [90, 0] } },
     { h: [74, 105], t: -90, hd: 0, ln: [104, AY], lf: [101, AY], an: { a: [90, 2] }, af: { a: [90, 2] } }
   ]});
+
+  /* ── HOME-GYM EXTRAS (swap options) ─── */
+  const floorCrunch = { h: [118, 128], ln: [146, AY], lf: [142, AY], kb: [-1, -1] };
+  D('weighted_crunch', { hl: ['torso'], eq: [{ k: 'db', side: 'n', ang: 0 }], f: [
+    S(floorCrunch, { t: 180, hd: -5, an: { r: [-30, -150] }, af: { r: [-30, -150] } }),
+    S(floorCrunch, { t: 214, hd: -25, an: { r: [-30, -150] }, af: { r: [-30, -150] } })
+  ]});
+  D('hollow_hold', { hl: ['torso'], hold: 1.2, move: 1.4, f: [
+    { h: [104, 128], t: 192, hd: -20, ln: { a: [-12, -12] }, lf: { a: [-12, -12] }, an: { a: [190, 190] }, af: { a: [190, 190] } },
+    { h: [104, 128], t: 194, hd: -22, ln: { a: [-14, -14] }, lf: { a: [-14, -14] }, an: { a: [188, 188] }, af: { a: [188, 188] } }
+  ]});
+  const bike = { h: [112, 128], t: 205, hd: -20, an: { r: [-150, 150] }, af: { r: [-150, 150] } };
+  D('bicycle', { hl: ['torso'], move: 0.7, hold: 0.15, f: [
+    S(bike, { ln: { a: [-120, -10] }, lf: { a: [-14, -14] } }),
+    S(bike, { ln: { a: [-14, -14] }, lf: { a: [-120, -10] } })
+  ]});
+  D('rkc_plank', { hl: ['torso'], hold: 1.0, move: 1.5, f: [
+    plank(-10, { a: [95, -2] }),
+    plank(-11, { a: [96, -2] })
+  ]});
+  D('bridge', { hl: ['th'], hold: [0.3, 0.8], f: [
+    { h: [100, 128], t: 180, hd: -4, ln: [130, AY], lf: [126, AY], kb: [-1, -1], an: { a: [4, 4] }, af: { a: [4, 4] } },
+    { h: [94, 108], t: 150, hd: -24, ln: [130, AY], lf: [126, AY], kb: [-1, -1], an: { a: [14, 4] }, af: { a: [14, 4] } }
+  ]});
+  D('db_standing_press', { hl: ['ua'], eq: [{ k: 'db' }], f: [
+    stand(100, { an: { a: [70, -100] }, af: { a: [70, -100] } }),
+    stand(100, { an: { a: [-87, -90] }, af: { a: [-87, -90] } })
+  ]});
+  const uprow = (eq) => ({ v: 'front', hl: ['ua'], eq: [eq], f: [
+    fstand(100, { an: { a: [96, 92] }, af: { a: [84, 88] } }),
+    fstand(100, { an: { a: [-20, 200] }, af: { a: [200, -20] } })
+  ]});
+  D('ez_upright_row', uprow({ k: 'barF' }));
+  D('db_upright_row', uprow({ k: 'db' }));
 })();
