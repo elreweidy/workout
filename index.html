@@ -3,21 +3,21 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#09090c">
+<meta name="theme-color" content="#f5f5f8">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
 <title>Olympus</title>
 <meta name="description" content="Home workout programs with animated form guides, set tracking and a rest timer.">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;800&family=Inter:wght@400;500;600;700&family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=4">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=5">
 </head>
 <body>
-<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i></div>
+<div class="bg" aria-hidden="true"></div>
 
 <div class="app">
   <header class="top">
@@ -35,6 +35,8 @@
     <div class="pane" id="pane"></div>
   </main>
 </div>
+
+<div class="dock" id="dock"></div>
 
 <!-- Exercise player: one screen, no scrolling -->
 <div class="player" id="player" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="pl-name">
@@ -58,11 +60,11 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="data.js?v=4"></script>
-<script src="gentle.js?v=4"></script>
-<script src="figures.js?v=4"></script>
-<script src="poses.js?v=4"></script>
-<script src="app.js?v=4"></script>
+<script src="data.js?v=5"></script>
+<script src="gentle.js?v=5"></script>
+<script src="figures.js?v=5"></script>
+<script src="poses.js?v=5"></script>
+<script src="app.js?v=5"></script>
 <script>
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

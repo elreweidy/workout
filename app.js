@@ -184,7 +184,7 @@
     const p = dayProgress(cur), fg = $('#ring-fg');
     if (fg) fg.style.strokeDashoffset = 2 * Math.PI * 46 * (1 - p);
     const pct = $('#ring-pct'); if (pct) pct.textContent = num(Math.round(p * 100));
-    const l = $('#cta-lbl'); if (l) l.textContent = ctaLabel(cur);
+    const l = $('#cta-lbl'); if (l) { l.textContent = ctaLabel(cur); $('#cta').classList.toggle('done', p >= 1); }
     DAYS[cur].ex.forEach((e, i) => {
       const card = document.querySelector('.card[data-i="' + i + '"]'); if (!card) return;
       const arr = dayLog(cur)[e.uid] || [];
@@ -224,7 +224,6 @@
         '<circle cx="50" cy="50" r="' + r + '" class="ring-bg"/><circle cx="50" cy="50" r="' + r + '" class="ring-fg" id="ring-fg" style="stroke-dasharray:' + c + ';stroke-dashoffset:' + c * (1 - p) + '"/></svg>' +
         '<div class="ring-txt"><b id="ring-pct">' + num(Math.round(p * 100)) + '</b><span>%</span></div></div>' +
       (S.note ? '<p class="note">' + S.note + '</p>' : '') +
-      '<button class="cta" id="cta"><span id="cta-lbl">' + ctaLabel(id) + '</span><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' +
     '</section>' +
     '<ol class="list">' + d.ex.map((e, i) => {
       const n = setsDone(id, e);
@@ -256,6 +255,8 @@
     const pane = $('#pane');
     document.body.dataset.kind = DAYS[cur].kind;
     const html = paneHTML(cur);
+    const dock = $('#dock');
+    dock.innerHTML = DAYS[cur].ex.length ? '<button class="cta' + (dayProgress(cur) >= 1 ? ' done' : '') + '" id="cta"><span id="cta-lbl">' + ctaLabel(cur) + '</span><svg class="flip" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>' : '';
     const put = () => { pane.innerHTML = html; fitThumbs(pane); };
     if (!dir || reduceMotion) { put(); return; }
     const out = P.lang === 'ar' ? -dir : dir;
@@ -455,7 +456,7 @@
     if (reduceMotion) return;
     const cv = $('#fx'), ctx = cv.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
     cv.width = innerWidth * dpr; cv.height = innerHeight * dpr; cv.classList.add('on');
-    const cs = getComputedStyle(document.body), cols = [cs.getPropertyValue('--a1'), cs.getPropertyValue('--a2'), '#ffffff'];
+    const cs = getComputedStyle(document.body), cols = [cs.getPropertyValue('--a1'), cs.getPropertyValue('--a2'), '#ffc53d'];
     const parts = Array.from({ length: 130 }, () => ({
       x: innerWidth / 2, y: innerHeight * 0.45, vx: (Math.random() - 0.5) * 16, vy: -Math.random() * 15 - 4,
       r: Math.random() * 5 + 3, a: Math.random() * 6, va: (Math.random() - 0.5) * 0.4, c: cols[Math.random() * 3 | 0]
@@ -488,6 +489,9 @@
   $('#pane').addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o) { openPlayer(+o.dataset.open); return; }
     const nx = e.target.closest('.next-up'); if (nx) { goDay(+nx.dataset.day); return; }
+  });
+
+  $('#dock').addEventListener('click', e => {
     if (e.target.closest('#cta')) { const d = DAYS[cur], i = d.ex.findIndex(x => setsDone(cur, x) < x.sets); openPlayer(i < 0 ? 0 : i); }
   });
 
