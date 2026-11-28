@@ -1,4 +1,4 @@
-const CACHE = 'olympus-v10';
+const CACHE = 'olympus-v11';
 const ASSETS = ['./', 'index.html', 'style.css', 'data.js', 'gentle.js', 'sfx.js', 'quran.js', 'figures.js', 'poses.js', 'app.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png']
   .map(p => new URL(p, self.registration.scope).href);
 

@@ -444,7 +444,7 @@
   };
   const startHold = () => {
     const e = DAYS[cur].ex[pi], secs = holdSecs(e.reps); if (!secs) return;
-    cancelHold(); stopRest(); wakeLock();
+    cancelHold(); stopRest(); workoutAwake = true; wakeLock();
     document.querySelectorAll('.pl-over').forEach(o => o.classList.toggle('open', o.id === 'pl-hold'));
     document.querySelectorAll('[data-panel]').forEach(b => b.classList.remove('on'));
     const lbl = $('#hold-lbl'), tm = $('#hold-time'), fg = $('#hold-fg'), C = 2 * Math.PI * 54, ring = $('#pl-hold');
@@ -520,7 +520,7 @@
     restTotal = sec; restEnd = Date.now() + sec * 1000;
     island.classList.add('show');
     clearInterval(restTick); restTick = setInterval(drawRest, 250); drawRest();
-    wakeLock();
+    workoutAwake = true; wakeLock();
   };
   const stopRest = () => { clearInterval(restTick); restEnd = 0; island.classList.remove('show', 'urgent'); };
   const drawRest = () => {
@@ -539,9 +539,15 @@
     restEnd += 15000; restTotal += 15; drawRest();
   });
 
-  let lock = null;
-  const wakeLock = async () => { try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} };
-  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && restEnd) { wakeLock(); drawRest(); } });
+  // Screen stays on during a workout (from the first rest/hold timer) and whenever the Quran is playing.
+  let lock = null, workoutAwake = false, quranAwake = false;
+  const wakeLock = async () => { try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} };
+  const relaxLock = () => { if (lock && !workoutAwake && !quranAwake) { const l = lock; lock = null; l.release().catch(() => {}); } };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    if (restEnd || quranAwake) wakeLock();
+    if (restEnd) drawRest();
+  });
 
   /* ── Toast & confetti ────────────────── */
   let toastT = 0;
@@ -765,12 +771,12 @@
     Sfx.close();
   };
 
-  qa.addEventListener('play', () => { Sfx.setQuiet(true); qPaint(); });
+  qa.addEventListener('play', () => { Sfx.setQuiet(true); quranAwake = true; wakeLock(); qPaint(); });
   qa.addEventListener('playing', () => { qSheet.classList.remove('q-busy'); $('#qbar').classList.remove('busy'); qPaint(); });
   qa.addEventListener('waiting', () => $('#qbar').classList.add('busy'));
-  qa.addEventListener('pause', () => { Q.t = qa.currentTime || 0; save(); Sfx.setQuiet(false); qPaint(); });
+  qa.addEventListener('pause', () => { Q.t = qa.currentTime || 0; save(); Sfx.setQuiet(false); quranAwake = false; relaxLock(); qPaint(); });
   qa.addEventListener('ended', () => { Q.t = 0; save(); if (!qStep(1)) { Sfx.setQuiet(false); qPaint(); } });
-  qa.addEventListener('error', () => { if (!qSrc) return; $('#qbar').classList.remove('busy'); Sfx.setQuiet(false); toast('تعذّر تحميل التلاوة — حاول مرة أخرى'); qPaint(); });
+  qa.addEventListener('error', () => { if (!qSrc) return; $('#qbar').classList.remove('busy'); Sfx.setQuiet(false); quranAwake = false; relaxLock(); toast('تعذّر تحميل التلاوة — حاول مرة أخرى'); qPaint(); });
   qa.addEventListener('timeupdate', () => {
     const d = qa.duration || 0, t = qa.currentTime || 0;
     if (qAB && qAB.b != null && (t >= qAB.b || t < qAB.a - 1)) { qa.currentTime = qAB.a; return; }
