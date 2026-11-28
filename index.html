@@ -2,276 +2,69 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#09090c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="apple-touch-icon" href="icons/icon-192.png">
-<meta name="theme-color" content="#080c0e">
-<title>OLYMPUS // Daily Ritual</title>
-<meta name="description" content="Workout tracker — PPL programs, set logging, progressive overload and rest timer.">
+<title>Olympus — Push · Pull · Legs</title>
+<meta name="description" content="Push / Pull / Legs training program with animated form guides, set tracking and a rest timer.">
 <link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Inter:wght@400;500;600;700;800&family=Tajawal:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=19">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700;900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+<div class="bg" aria-hidden="true"><i class="orb o1"></i><i class="orb o2"></i><i class="grain"></i></div>
 
-<!-- AUTH GATE -->
-<div id="auth-gate">
-  <form id="auth-form" class="auth-box" autocomplete="on">
-    <div class="auth-icon">⚡</div>
-    <div class="auth-title">OLYMPUS</div>
-    <div class="auth-sub">Identify yourself, warrior</div>
-    <input type="text" id="auth-user" name="username" placeholder="Username" autocomplete="username" autocapitalize="none" required>
-    <input type="password" id="auth-pass" name="password" placeholder="Password" autocomplete="current-password" required>
-    <button type="submit" id="auth-btn" class="btn btn-primary btn-block">Enter</button>
-    <div id="auth-error" role="alert"></div>
-  </form>
+<div class="app">
+  <header class="top">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span>OLYMPUS</div>
+    <div class="top-meta">
+      <span id="date-label"></span>
+      <span class="streak" id="streak" title="Workouts completed this week"></span>
+    </div>
+  </header>
+
+  <nav class="rail" id="rail" aria-label="Day of the week"></nav>
+
+  <main class="stage" id="stage">
+    <div class="pane" id="pane"></div>
+  </main>
 </div>
 
-<canvas id="cv" aria-hidden="true"></canvas>
-<div class="toast" id="toast" role="status" aria-live="polite"></div>
-<div class="lightbox" id="lb"><img id="lb-img" src="" alt=""></div>
-
-<!-- TOP BAR -->
-<header class="topbar">
-  <button id="btn-profiles" class="brand" aria-label="Switch program">
-    <span class="brand-icon" id="brand-icon">⚡</span>
-    <span class="brand-text">
-      <span class="brand-name" id="logo-text">OLYMPUS</span>
-      <span class="brand-sub"><span id="brand-sub">Olympus PPL</span> <span class="caret">▾</span></span>
-    </span>
-  </button>
-  <div class="topbar-right">
-    <div id="session-clock" class="clock-pill">READY</div>
-    <button id="btn-settings" class="icon-btn" aria-label="Settings">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5a3.5 3.5 0 1 1 0-7 3.5 3.5 0 0 1 0 7Zm7.43-2.53a7.8 7.8 0 0 0 0-1.94l2.11-1.65a.5.5 0 0 0 .12-.64l-2-3.46a.5.5 0 0 0-.61-.22l-2.49 1a7.3 7.3 0 0 0-1.68-.98l-.38-2.65A.49.49 0 0 0 14 2h-4a.49.49 0 0 0-.49.42l-.38 2.65c-.61.25-1.17.58-1.68.98l-2.49-1a.5.5 0 0 0-.61.22l-2 3.46a.49.49 0 0 0 .12.64l2.11 1.65a7.9 7.9 0 0 0 0 1.94l-2.11 1.65a.5.5 0 0 0-.12.64l2 3.46c.12.22.39.3.61.22l2.49-1c.51.4 1.07.73 1.68.98l.38 2.65c.03.24.24.42.49.42h4c.25 0 .46-.18.49-.42l.38-2.65c.61-.25 1.17-.58 1.68-.98l2.49 1c.22.08.49 0 .61-.22l2-3.46a.5.5 0 0 0-.12-.64l-2.11-1.65Z"/></svg>
-    </button>
-  </div>
-</header>
-
-<!-- WEEK STRIP -->
-<nav class="week" id="day-nav" aria-label="Days of the week"></nav>
-
-<main class="wrap">
-  <section class="hero" id="hero">
-    <div class="hero-row">
-      <div class="hero-text">
-        <div class="hero-date" id="cur-date"></div>
-        <h1 class="day-title" id="day-title">—</h1>
-        <div class="focus-badge" id="day-focus">—</div>
-      </div>
-      <div class="ring" id="prog-ring" aria-hidden="true">
-        <svg viewBox="0 0 64 64"><circle class="ring-bg" cx="32" cy="32" r="28"/><circle class="ring-fg" id="ring-fg" cx="32" cy="32" r="28"/></svg>
-        <div class="ring-txt" id="ring-txt">0%</div>
-      </div>
-    </div>
-    <div class="day-meta" id="day-meta"></div>
-    <div class="preview-note" id="preview-note" hidden></div>
-    <div class="hero-actions" id="hero-actions">
-      <button id="btn-arena" class="btn btn-primary">▶ Start focus mode</button>
-    </div>
+<!-- Exercise sheet -->
+<div class="sheet-wrap" id="sheet-wrap" aria-hidden="true">
+  <div class="scrim" data-close></div>
+  <section class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sh-name">
+    <div class="grip" aria-hidden="true"></div>
+    <div class="sheet-scroll" id="sheet-scroll"></div>
   </section>
-
-  <div class="ex-list" id="ex-grid"></div>
-
-  <div id="rest-msg" class="rest-day" style="display:none;">
-    <div class="rest-icon">🧘</div>
-    <div class="rest-title">Elysian Stillness</div>
-    <p class="rest-sub">The gods, too, rested. Recovery is the silent forge where true strength is solidified.</p>
-  </div>
-
-  <div id="add-container"></div>
-  <div class="oracle-quote" id="oracle-quote" title="Another quote"></div>
-</main>
-
-<!-- REST TIMER -->
-<div class="rest-timer" id="rest-timer" role="timer" aria-live="polite">
-  <div class="rt-ring">
-    <svg viewBox="0 0 60 60" aria-hidden="true"><circle class="rt-ring-bg" cx="30" cy="30" r="26"/><circle class="rt-ring-fg" cx="30" cy="30" r="26"/></svg>
-    <div class="rt-time">0:00</div>
-  </div>
-  <div class="rt-body">
-    <div class="rt-label">Rest</div>
-    <div class="rt-btns">
-      <button data-rt="-15" aria-label="Subtract 15 seconds">−15</button>
-      <button data-rt="+15" aria-label="Add 15 seconds">+15</button>
-      <button data-rt="skip" class="rt-skip">Skip</button>
-    </div>
-  </div>
 </div>
 
-<!-- BOTTOM TAB BAR -->
-<nav class="tabbar" aria-label="Main">
-  <button class="tab active" id="tab-today" data-tab="today"><span class="tab-ic">◉</span><span class="tab-lbl">Today</span></button>
-  <button class="tab" id="tab-focus" data-tab="focus"><span class="tab-ic">⚔</span><span class="tab-lbl">Focus</span></button>
-  <button class="tab" id="tab-history" data-tab="history"><span class="tab-ic">▦</span><span class="tab-lbl">History</span></button>
-  <button class="tab" id="tab-program" data-tab="program"><span class="tab-ic">☰</span><span class="tab-lbl">Program</span></button>
-</nav>
-
-<!-- HISTORY SHEET -->
-<div class="modal-bg" id="cal-modal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="cal-title">
-    <div class="sheet-grip"></div>
-    <div class="modal-title"><span id="cal-title">History</span><button class="modal-close" id="cal-close" aria-label="Close">×</button></div>
-    <div class="rank-badge">
-      <div class="rank-title" id="rank-title">Spartan Recruit</div>
-      <div class="rank-sub">Current rank</div>
-    </div>
-    <div class="stats-row">
-      <div class="stat-item"><div class="stat-val" id="st-total">0</div><div class="stat-lbl">Workouts</div></div>
-      <div class="stat-item"><div class="stat-val" id="st-streak">0</div><div class="stat-lbl">Streak</div></div>
-      <div class="stat-item"><div class="stat-val" id="st-month">0</div><div class="stat-lbl">This month</div></div>
-    </div>
-    <div class="cal-nav">
-      <button class="cal-nav-btn" id="cal-prev" aria-label="Previous month">‹</button>
-      <span class="cal-month" id="cal-label"></span>
-      <button class="cal-nav-btn" id="cal-next" aria-label="Next month">›</button>
-    </div>
-    <div class="cal-grid cal-head" id="cal-head"></div>
-    <div class="cal-grid" id="cal-days"></div>
-    <div id="cal-detail" class="cal-detail"></div>
-    <div id="records" class="records">
-      <div class="rec-title">Personal records</div>
-      <div id="rec-list"></div>
-    </div>
+<!-- Rest timer island -->
+<div class="island" id="island" role="timer" aria-live="polite">
+  <svg class="island-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ir-bg"/><circle cx="22" cy="22" r="19" class="ir-fg" id="ir-fg"/></svg>
+  <div class="island-body">
+    <span class="island-lbl">Rest</span>
+    <span class="island-time" id="island-time">0:00</span>
   </div>
+  <button class="ib" data-rt="-15" aria-label="Subtract 15 seconds">−15</button>
+  <button class="ib" data-rt="15" aria-label="Add 15 seconds">+15</button>
+  <button class="ib ib-go" data-rt="skip">Skip</button>
 </div>
 
-<!-- EDITOR SHEET -->
-<div class="modal-bg" id="ed-modal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="ed-title">
-    <div class="sheet-grip"></div>
-    <div class="modal-title"><span id="ed-title">Add movement</span><button class="modal-close" id="ed-close" aria-label="Close">×</button></div>
-    <input type="hidden" id="ed-id">
-    <label class="field-label" for="ed-name">Name</label>
-    <input type="text" id="ed-name" class="field-input" placeholder="e.g. Atlas Stone Lift">
-    <div class="field-row">
-      <div><label class="field-label" for="ed-sets">Sets</label><input type="text" id="ed-sets" class="field-input" placeholder="3" inputmode="numeric"></div>
-      <div><label class="field-label" for="ed-reps">Reps</label><input type="text" id="ed-reps" class="field-input" placeholder="8-12"></div>
-      <div><label class="field-label" for="ed-rest">Rest (s)</label><input type="number" id="ed-rest" class="field-input" placeholder="90" min="0" max="600" step="15" inputmode="numeric"></div>
-    </div>
-    <div class="field-row">
-      <div><label class="field-label" for="ed-type">Type</label>
-        <select id="ed-type" class="field-input">
-          <option value="warmup">Warm-up</option>
-          <option value="main">Main lift</option>
-          <option value="bonus">Accessory</option>
-          <option value="abs">Core</option>
-          <option value="posture">Posture</option>
-        </select>
-      </div>
-      <div><label class="field-label" for="ed-equip">Equipment</label><input type="text" id="ed-equip" class="field-input" placeholder="Barbell, Bench"></div>
-    </div>
-    <label class="field-label" for="ed-desc">Cues (one per line)</label>
-    <textarea id="ed-desc" class="field-input" rows="4" placeholder="Step 1...&#10;Step 2..."></textarea>
-    <button class="btn btn-primary btn-block" id="btn-save-ex">Save movement</button>
-  </div>
-</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
 
-<!-- PROGRAM SHEET -->
-<div class="modal-bg" id="profile-modal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="profile-title">
-    <div class="sheet-grip"></div>
-    <div class="modal-title"><span id="profile-title">Select program</span><button class="modal-close" id="profile-close" aria-label="Close">×</button></div>
-    <div id="profile-list" class="profile-list"></div>
-  </div>
-</div>
-
-<!-- SETTINGS SHEET -->
-<div class="modal-bg" id="set-modal">
-  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="set-title">
-    <div class="sheet-grip"></div>
-    <div class="modal-title"><span id="set-title">Settings</span><button class="modal-close" id="set-close" aria-label="Close">×</button></div>
-
-    <section class="set-group">
-      <h3>Device sync</h3>
-      <p class="set-help" id="sync-status"></p>
-      <label class="field-label" for="sync-code">Private sync code</label>
-      <div class="inline-field">
-        <input type="text" id="sync-code" class="field-input" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Not set">
-        <button class="btn" id="btn-sync-gen">New</button>
-      </div>
-      <p class="set-help">Use the same code on every device you train on. Anyone with the code can see your logs, so keep it private.</p>
-      <button class="btn btn-primary btn-block" id="btn-sync-save">Save &amp; sync now</button>
-    </section>
-
-    <section class="set-group">
-      <h3>Preferences</h3>
-      <label class="switch-row"><span>Sound effects</span><input type="checkbox" id="opt-sound" class="switch"></label>
-      <label class="switch-row"><span>Vibrate when rest ends</span><input type="checkbox" id="opt-vibe" class="switch"></label>
-    </section>
-
-    <section class="set-group">
-      <h3>Backup</h3>
-      <div class="btn-row">
-        <button class="btn" id="btn-export">⭳ Export</button>
-        <button class="btn" id="btn-import-trigger">⭱ Import</button>
-      </div>
-      <input type="file" id="file-import" hidden accept=".json,application/json">
-    </section>
-
-    <section class="set-group">
-      <button class="btn btn-ghost btn-block" id="btn-lock">Lock this device</button>
-    </section>
-  </div>
-</div>
-
+<script src="data.js?v=2"></script>
+<script src="figures.js?v=2"></script>
+<script src="poses.js?v=2"></script>
+<script src="app.js?v=2"></script>
 <script>
-(function(){
-  // Client-side gate only: it keeps casual eyes off the screen, it is not real security.
-  const HASH = 'ba54b404d280696e8037e080ac9e196a6536082658d2a3349e3f1be0f5567550';
-  const AUTH_KEY = 'oly_auth';
-  const gate = document.getElementById('auth-gate');
-
-  async function sha256(str) {
-    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
-    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-  }
-
-  function unlock() {
-    gate.classList.add('auth-hidden');
-    setTimeout(() => gate.style.display = 'none', 400);
-  }
-
-  if (localStorage.getItem(AUTH_KEY) === HASH) {
-    gate.style.display = 'none';
-  }
-
-  document.getElementById('auth-form').addEventListener('submit', async function(e) {
-    e.preventDefault();
-    const u = document.getElementById('auth-user').value.trim();
-    const p = document.getElementById('auth-pass').value;
-    const h = await sha256(u + ':' + p);
-    if (h === HASH) {
-      localStorage.setItem(AUTH_KEY, HASH);
-      unlock();
-    } else {
-      const err = document.getElementById('auth-error');
-      err.textContent = 'Access denied.';
-      gate.querySelector('.auth-box').classList.remove('shake');
-      void gate.offsetWidth;
-      gate.querySelector('.auth-box').classList.add('shake');
-      setTimeout(() => err.textContent = '', 2000);
-    }
-  });
-})();
-</script>
-<script src="programs.js?v=19"></script>
-<script src="core_profile.js?v=19"></script>
-<script src="core.js?v=19"></script>
-<script src="figures.js?v=19"></script>
-<script src="figure_specs.js?v=19"></script>
-<script src="tracker.js?v=19"></script>
-<script src="app.js?v=19"></script>
-<script>
-  if ('serviceWorker' in navigator) {
-    window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').catch(err => console.log('SW registration failed: ', err));
-    });
-  }
+  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>
 </body>
 </html>
