@@ -14,7 +14,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Cairo:wght@500;700;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">
+<link rel="stylesheet" href="style.css?v=7">
 </head>
 <body>
 <div class="bg" aria-hidden="true"></div>
@@ -25,7 +25,10 @@
       <span class="brand-mark" aria-hidden="true"></span><span id="brand-name"></span>
       <svg class="caret" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10l5 5 5-5"/></svg>
     </button>
-    <span class="week-count" id="week-count"></span>
+    <div class="top-r">
+      <button class="week-count" id="stats-btn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V11M12 19V5M19 19v-6"/></svg><span id="week-count"></span></button>
+      <button class="icon-btn" id="snd" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z" class="fill"/><path class="wave" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="mute" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>
+    </div>
     <div class="switcher" id="switcher" role="menu"></div>
   </header>
 
@@ -49,6 +52,14 @@
   </div>
 </div>
 
+<!-- Progress -->
+<div class="sheet" id="stats" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="st-title">
+  <div class="sheet-card">
+    <div class="sheet-top"><h2 id="st-title"></h2><button class="pl-x" data-sclose aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="sheet-body" id="st-body"></div>
+  </div>
+</div>
+
 <!-- Rest timer -->
 <div class="island" id="island" role="timer" aria-live="polite">
   <svg class="island-ring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="19" class="ir-bg"/><circle cx="22" cy="22" r="19" class="ir-fg" id="ir-fg"/></svg>
@@ -60,11 +71,12 @@
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <canvas id="fx" aria-hidden="true"></canvas>
 
-<script src="data.js?v=6"></script>
-<script src="gentle.js?v=6"></script>
-<script src="figures.js?v=6"></script>
-<script src="poses.js?v=6"></script>
-<script src="app.js?v=6"></script>
+<script src="data.js?v=7"></script>
+<script src="gentle.js?v=7"></script>
+<script src="sfx.js?v=7"></script>
+<script src="figures.js?v=7"></script>
+<script src="poses.js?v=7"></script>
+<script src="app.js?v=7"></script>
 <script>
   if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 </script>

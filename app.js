@@ -26,7 +26,12 @@
       video: 'Shorts', swap: 'Swap', swapTitle: 'Swap for an easier fit', original: 'Back to original',
       swapped: n => 'Swapped to ' + n, noSwap: 'No other options for this one',
       kg: 'kg', weight: 'Weight', lastTime: w => 'Last time ' + w + ' kg', firstTime: 'First time — start light',
-      tryUp: w => 'Try ' + w + ' kg', perHand: 'per hand', bar: 'total on the bar', saveW: 'Done'
+      tryUp: w => 'Try ' + w + ' kg', perHand: 'per hand', bar: 'total on the bar', saveW: 'Done',
+      soundOn: 'Sound on', soundOff: 'Sound off',
+      progress: 'Progress', streak: 'Day streak', workouts: 'Workouts done', setsWeek: 'Sets this week',
+      weeks: 'Last 10 weeks', lifts: 'Your weights', noLifts: 'Tap the kg tile during an exercise to start tracking your weights.',
+      lgDone: 'Done', lgPart: 'Started', lgRest: 'Rest', since: (d, w) => (d > 0 ? '+' : '') + d + ' kg in ' + w + (w === 1 ? ' week' : ' weeks'),
+      timer: 'Timer', ready: 'Get ready', holdLbl: 'Hold', stop: 'Stop', mon: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
     },
     ar: {
       dayShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
@@ -41,7 +46,12 @@
       breatheIn: 'شهيق', breatheOut: 'زفير',
       note: 'خففي أو توقفي فوراً لو حسيتِ بدوخة أو ألم أو ضيق نفس، واشربي ماء كثير.',
       video: 'فيديو', swap: 'استبدال', swapTitle: 'اختاري تمرين بديل', original: 'رجوع للتمرين الأصلي',
-      swapped: n => 'تم الاستبدال: ' + n, noSwap: 'لا يوجد بديل لهذا التمرين'
+      swapped: n => 'تم الاستبدال: ' + n, noSwap: 'لا يوجد بديل لهذا التمرين',
+      soundOn: 'الصوت شغّال', soundOff: 'الصوت مقفول',
+      progress: 'تقدّمكِ', streak: 'أيام متتالية', workouts: 'تمارين مكتملة', setsWeek: 'مجموعات هذا الأسبوع',
+      weeks: 'آخر ١٠ أسابيع', lifts: '', noLifts: '',
+      lgDone: 'مكتمل', lgPart: 'بدأتِ', lgRest: 'راحة', since: () => '',
+      timer: 'مؤقّت', ready: 'استعدّي', holdLbl: 'اثبتي', stop: 'إيقاف', mon: ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر']
     }
   };
 
@@ -64,7 +74,7 @@
 
   /* ── Storage ─────────────────────────── */
   const KEY = 'olympus_v3';
-  let store = { log: {}, swaps: {}, wt: {}, profile: 'olympus' };
+  let store = { log: {}, swaps: {}, wt: {}, sound: true, profile: 'olympus' };
   try {
     const s = JSON.parse(localStorage.getItem(KEY));
     if (s && s.log) store = Object.assign(store, s, { swaps: s.swaps || {}, wt: s.wt || {} });
@@ -95,6 +105,15 @@
     const d = DAYS[id]; if (!d || !d.ex.length) return 0;
     let done = 0, total = 0;
     d.ex.forEach(e => { total += e.sets; done += Math.min(e.sets, setsDone(id, e)); });
+    return done / total;
+  };
+
+  const weekKey = n => { const d = new Date(weekStart); d.setDate(d.getDate() - 7 * n); return ymd(d); };
+  const progressAt = (wkey, id) => {
+    const d = DAYS[id]; if (!d || !d.ex.length) return 0;
+    const log = store.log[P.id + '|' + wkey + '|' + id] || {};
+    let done = 0, total = 0;
+    d.ex.forEach(e => { total += e.sets; done += Math.min(e.sets, (log[e.uid] || []).filter(Boolean).length); });
     return done / total;
   };
 
@@ -163,10 +182,10 @@
     closeSwitcher();
     if (id === store.profile) return;
     store.profile = id; save();
-    stopRest();
+    stopRest(); Sfx.swap();
     document.body.classList.add('swapping');
     setTimeout(() => {
-      applyProfile(); renderAll();
+      applyProfile(); paintSound(); renderAll();
       document.body.classList.remove('swapping');
     }, 220);
   };
@@ -296,7 +315,7 @@
     document.querySelectorAll('#rail .pill').forEach(b => { const on = +b.dataset.day === id; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on); });
     placeGlow(true);
     renderPane(dir);
-    buzz(6);
+    buzz(6); Sfx.day();
   };
 
   /* ── Player ──────────────────────────── */
@@ -306,7 +325,7 @@
     const d = DAYS[cur], e = d.ex[i];
     const [prim, sec] = (e.t || '').split('|').map(s => s.trim());
     const last = i === d.ex.length - 1;
-    const opts = swapOptions(e), swapped = e.key !== e.orig, W = weighted(e);
+    const opts = swapOptions(e), swapped = e.key !== e.orig, W = weighted(e), H = holdSecs(e.reps);
     return '<div class="pl-stage" id="pl-stage"><div class="pl-fig">' + fig(e, S.how + ' — ' + e.name) + '</div>' +
         '<div class="pl-tools">' +
           '<button class="chip" data-panel="how"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.01"/></svg>' + S.how + '</button>' +
@@ -324,6 +343,9 @@
           }).join('') : '<p class="opt-none">' + S.noSwap + '</p>') +
           (swapped ? '<button class="opt opt-reset" data-swap="' + e.orig + '"><span class="opt-t"><b>' + S.original + '</b><span>' + esc(P.lib[e.orig].name) + '</span></span></button>' : '') +
         '</div>' : '') +
+        (H ? '<div class="pl-over pl-hold" id="pl-hold"><div class="hold-ring"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="54" class="hr-bg"/><circle cx="60" cy="60" r="54" class="hr-fg" id="hold-fg"/></svg>' +
+          '<div class="hold-txt"><span id="hold-lbl">' + S.ready + '</span><b id="hold-time">' + num(3) + '</b></div></div>' +
+          '<button class="hold-stop" data-hold-stop>' + S.stop + '</button></div>' : '') +
         (W ? '<div class="pl-over pl-wt" id="pl-wt"><h3>' + S.weight + ' <span>· ' + (perHand(e) ? S.perHand : S.bar) + '</span></h3>' +
           '<div class="wt-row"><button class="wt-b" data-wt="-1" aria-label="−">−</button>' +
           '<div class="wt-val"><b id="wt-val">' + fmtW(wtShown(e) || 0) + '</b><span>' + S.kg + '</span></div>' +
@@ -335,7 +357,8 @@
         '<div class="pl-meta"><span class="tag">' + (S.type[e.type] || '') + '</span><span class="pl-count">' + num(pad2(i + 1)) + ' / ' + num(pad2(d.ex.length)) + '</span></div>' +
         '<h2 id="pl-name">' + esc(e.name) + '</h2>' +
         '<p class="pl-target">' + esc(prim || '') + (sec ? ' <span>· ' + esc(sec) + '</span>' : '') + '</p>' +
-        '<div class="pl-spec' + (W ? ' has-w' : '') + '"><div><b>' + num(e.sets) + '</b><span>' + S.sets + '</span></div><div><b>' + esc(num(e.reps)) + '</b><span>' + S.reps + '</span></div><div><b>' + (e.rest ? fmtTime(e.rest) : '—') + '</b><span>' + S.rest + '</span></div>' +
+        '<div class="pl-spec' + (W ? ' has-w' : '') + '"><div><b>' + num(e.sets) + '</b><span>' + S.sets + '</span></div>' +
+          (H ? '<button class="w-tile t-tile" data-hold><b>' + esc(num(e.reps)) + '</b><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l10-6.5z"/></svg>' + S.timer + '</span></button>' : '<div><b>' + esc(num(e.reps)) + '</b><span>' + S.reps + '</span></div>') + '<div><b>' + (e.rest ? fmtTime(e.rest) : '—') + '</b><span>' + S.rest + '</span></div>' +
           (W ? '<button class="w-tile" data-panel="wt"><b id="wt-tile">' + (wtShown(e) ? fmtW(wtShown(e)) : '+') + '</b><span>' + S.kg + '</span></button>' : '') + '</div>' +
         '<div class="pl-sets" id="pl-sets">' + Array.from({ length: e.sets }, (_, k) =>
           '<button class="set" data-set="' + k + '" aria-label="' + S.set + ' ' + (k + 1) + '"><span>' + num(k + 1) + '</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg></button>').join('') + '</div>' +
@@ -367,6 +390,7 @@
   };
 
   const fillPlayer = (i, dir) => {
+    cancelHold();
     Figures.unmount(plBody);
     pi = i;
     const put = () => { plBody.innerHTML = playerHTML(i); syncPlayer(); fitThumbs(plBody); Figures.mount(plBody.querySelector('.pl-fig')); };
@@ -381,10 +405,11 @@
     player.classList.add('open'); player.setAttribute('aria-hidden', 'false');
     document.body.classList.add('playing');
     $('#pl-card').style.transform = '';
-    buzz(8);
+    buzz(8); Sfx.open();
   };
   const closePlayer = () => {
     if (!player.classList.contains('open')) return;
+    cancelHold(); Sfx.close();
     player.classList.remove('open'); player.setAttribute('aria-hidden', 'true');
     document.body.classList.remove('playing');
     $('#pl-card').style.transform = '';
@@ -399,9 +424,55 @@
     const ne = DAYS[cur].ex[pi];
     renderPane(); refreshProgress();
     fillPlayer(pi, 1);
-    toast(S.swapped(ne.name)); buzz(10);
+    toast(S.swapped(ne.name)); buzz(10); Sfx.swap();
   };
-  const stepPlayer = dir => { const n = pi + dir; if (n >= 0 && n < DAYS[cur].ex.length) fillPlayer(n, dir); };
+  const stepPlayer = dir => { const n = pi + dir; if (n >= 0 && n < DAYS[cur].ex.length) { Sfx.tap(); fillPlayer(n, dir); } };
+
+  /* ── Hold timer (timed moves: planks, wall sits, warm-ups) ── */
+  const holdSecs = reps => {
+    const r = String(reps).replace(/[٠-٩]/g, c => '٠١٢٣٤٥٦٧٨٩'.indexOf(c));
+    let m = /(\d+)(?:\s*[-–]\s*(\d+))?\s*(?:s\b|s\/|sec|ثانية|ثوان)/.exec(r);
+    if (m) return +(m[2] || m[1]);
+    m = /(\d+)\s*(?:min|دقائق|دقيقة)/.exec(r);
+    return m ? +m[1] * 60 : 0;
+  };
+  let holdT = 0;
+  const cancelHold = () => {
+    if (!holdT) return;
+    clearInterval(holdT); holdT = 0;
+    const h = $('#pl-hold'); if (h) h.classList.remove('open');
+  };
+  const startHold = () => {
+    const e = DAYS[cur].ex[pi], secs = holdSecs(e.reps); if (!secs) return;
+    cancelHold(); stopRest(); wakeLock();
+    document.querySelectorAll('.pl-over').forEach(o => o.classList.toggle('open', o.id === 'pl-hold'));
+    document.querySelectorAll('[data-panel]').forEach(b => b.classList.remove('on'));
+    const lbl = $('#hold-lbl'), tm = $('#hold-time'), fg = $('#hold-fg'), C = 2 * Math.PI * 54, ring = $('#pl-hold');
+    fg.style.strokeDasharray = C; fg.style.strokeDashoffset = 0;
+    const t0 = Date.now(); let lastReady = -1, lastSec = -1, going = false;
+    const step = () => {
+      const el = (Date.now() - t0) / 1000;
+      if (el < 3) {
+        const n = 3 - Math.floor(el);
+        if (n !== lastReady) { lastReady = n; Sfx.count(false); lbl.textContent = S.ready; tm.textContent = num(n); ring.classList.remove('going'); }
+        return;
+      }
+      if (!going) { going = true; Sfx.count(true); buzz(40); lbl.textContent = S.holdLbl; ring.classList.add('going'); }
+      const left = secs - (el - 3);
+      if (left <= 0) {
+        cancelHold();
+        const arr = dayLog(cur)[e.uid] || [], k = Array.from({ length: e.sets }, (_, i) => i).find(i => !arr[i]);
+        if (k !== undefined) { toggleSet(k); const b = document.querySelector('#pl-sets [data-set="' + k + '"]'); if (b) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); } }
+        else Sfx.rest();
+        buzz([120, 60, 120]);
+        return;
+      }
+      const n = Math.ceil(left);
+      if (n !== lastSec) { if (n <= 3 && lastSec > 0) Sfx.tick(); lastSec = n; tm.textContent = n >= 60 ? fmtTime(n) : num(n); }
+      fg.style.strokeDashoffset = C * (1 - left / secs);
+    };
+    holdT = setInterval(step, 100); step();
+  };
 
   const toggleSet = k => {
     const e = DAYS[cur].ex[pi], log = dayLog(cur);
@@ -410,10 +481,10 @@
     const was = dayProgress(cur);
     arr[k] = arr[k] ? 0 : 1;
     save(); syncPlayer(); refreshProgress();
-    if (!arr[k]) return false;
+    if (!arr[k]) { Sfx.unset(); return false; }
     buzz(14);
-    if (dayProgress(cur) >= 1 && was < 1) { stopRest(); celebrate(); }
-    else if (e.rest) startRest(e.rest);
+    if (dayProgress(cur) >= 1 && was < 1) { stopRest(); celebrate(); Sfx.done(); }
+    else { Sfx.set(arr.filter(Boolean).length - 1); if (e.rest) startRest(e.rest); }
     return true;
   };
 
@@ -444,7 +515,7 @@
 
   /* ── Rest timer ──────────────────────── */
   const island = $('#island'), irFg = $('#ir-fg'), irC = 2 * Math.PI * 19;
-  let restEnd = 0, restTotal = 0, restTick = 0;
+  let restEnd = 0, restTotal = 0, restTick = 0, restSec = 0;
   const startRest = sec => {
     restTotal = sec; restEnd = Date.now() + sec * 1000;
     island.classList.add('show');
@@ -454,31 +525,20 @@
   const stopRest = () => { clearInterval(restTick); restEnd = 0; island.classList.remove('show', 'urgent'); };
   const drawRest = () => {
     const left = (restEnd - Date.now()) / 1000;
-    if (left <= 0) { stopRest(); beep(); buzz([180, 90, 180]); toast(S.restOver); return; }
-    $('#island-time').textContent = fmtTime(Math.ceil(left));
+    if (left <= 0) { stopRest(); Sfx.rest(); buzz([180, 90, 180]); toast(S.restOver); return; }
+    const sec = Math.ceil(left);
+    if (sec !== restSec) { if (sec <= 3 && restSec > 0) Sfx.tick(); restSec = sec; }
+    $('#island-time').textContent = fmtTime(sec);
     irFg.style.strokeDashoffset = irC * (1 - left / restTotal);
     island.classList.toggle('urgent', left <= 5);
   };
   island.addEventListener('click', e => {
     const b = e.target.closest('[data-rt]'); if (!b) return;
+    Sfx.tap();
     if (b.dataset.rt === 'skip') { stopRest(); return; }
     restEnd += 15000; restTotal += 15; drawRest();
   });
 
-  let actx = null;
-  const beep = () => {
-    try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      [0, 0.18].forEach((t, k) => {
-        const o = actx.createOscillator(), g = actx.createGain();
-        o.type = 'sine'; o.frequency.value = k ? 1046 : 784;
-        g.gain.setValueAtTime(0.0001, actx.currentTime + t);
-        g.gain.exponentialRampToValueAtTime(0.25, actx.currentTime + t + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + t + 0.25);
-        o.connect(g).connect(actx.destination); o.start(actx.currentTime + t); o.stop(actx.currentTime + t + 0.3);
-      });
-    } catch (e) {}
-  };
   let lock = null;
   const wakeLock = async () => { try { if ('wakeLock' in navigator && !lock) { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} };
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && restEnd) { wakeLock(); drawRest(); } });
@@ -512,6 +572,103 @@
     requestAnimationFrame(step);
   };
 
+  /* ── Progress sheet ──────────────────── */
+  const sheet = $('#stats');
+  // Completed training days in a row, counting back from today (rest days don't break it).
+  const streakNow = () => {
+    let n = 0;
+    for (let k = 0; k < 70; k++) {
+      const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k);
+      const id = d.getDay(); if (!DAYS[id].ex.length) continue;
+      const ws = new Date(d); ws.setDate(ws.getDate() - ORDER.indexOf(id));
+      if (progressAt(ymd(ws), id) >= 1) n++; else if (k > 0) break;
+    }
+    return n;
+  };
+  const spark = vals => {
+    if (vals.length < 2) return '<svg class="spark" viewBox="0 0 84 30" aria-hidden="true"><circle cx="78" cy="15" r="3.5"/></svg>';
+    const lo = Math.min(...vals), hi = Math.max(...vals), sp = hi - lo || 1;
+    const pts = vals.map((v, i) => [4 + i * 74 / (vals.length - 1), 25 - (v - lo) / sp * 20]);
+    const L = pts[pts.length - 1];
+    return '<svg class="spark" viewBox="0 0 84 30" aria-hidden="true"><polyline points="' + pts.map(p => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '"/>' +
+      '<circle cx="' + L[0].toFixed(1) + '" cy="' + L[1].toFixed(1) + '" r="3.5"/></svg>';
+  };
+  const statsHTML = () => {
+    const train = ORDER.filter(id => DAYS[id].ex.length);
+    let total = 0, setsW = 0;
+    for (let w = 0; w < 10; w++) train.forEach(id => { if (progressAt(weekKey(w), id) >= 1) total++; });
+    train.forEach(id => DAYS[id].ex.forEach(e => { setsW += Math.min(e.sets, setsDone(id, e)); }));
+    const icon = {
+      fire: '<path d="M12 3c.5 3.5 4.5 5.5 4.5 10a4.5 4.5 0 0 1-9 0c0-2 1-3.5 2-4.5.3 1.5 1 2.5 2 3 0-3-1-5.5.5-8.5z"/>',
+      check: '<path d="M5 12.5l4.2 4.2L19 7"/>',
+      bolt: '<path d="M13 3L5 14h6l-1 7 8-11h-6z"/>'
+    };
+    const tiles = [[streakNow(), S.streak, 'fire'], [total, S.workouts, 'check'], [setsW, S.setsWeek, 'bolt']];
+    const today = ymd(now);
+    const grid = [9, 8, 7, 6, 5, 4, 3, 2, 1, 0].map((w, row) => {
+      const ws = new Date(weekStart); ws.setDate(ws.getDate() - 7 * w);
+      return '<div class="hm-row"><span class="hm-wk">' + num(ws.getDate()) + ' ' + S.mon[ws.getMonth()] + '</span>' + ORDER.map((id, c) => {
+        const d = new Date(ws); d.setDate(d.getDate() + c);
+        const isToday = ymd(d) === today, fut = d > now && !isToday, rest = !DAYS[id].ex.length;
+        const p = rest || fut ? 0 : progressAt(ymd(ws), id);
+        return '<i class="hm' + (rest ? ' r' : fut ? ' f' : p >= 1 ? ' full' : p > 0 ? ' part' : '') + (isToday ? ' now' : '') + '" style="--d:' + (row * 7 + c) * 9 + 'ms"></i>';
+      }).join('') + '</div>';
+    }).join('');
+    let lifts = '';
+    if (P.id === 'olympus') {
+      const rows = Object.keys(store.wt).filter(k => k.startsWith(P.id + '|') && P.lib[k.split('|')[1]]).map(k => {
+        const key = k.split('|')[1], h = store.wt[k], wks = Object.keys(h).sort();
+        if (!wks.length) return null;
+        const vals = wks.map(x => h[x]);
+        return { name: P.lib[key].name, vals, first: vals[0], last: vals[vals.length - 1], when: wks[wks.length - 1],
+          span: Math.round((new Date(wks[wks.length - 1]) - new Date(wks[0])) / 6048e5) };
+      }).filter(Boolean).sort((a, b) => b.when.localeCompare(a.when) || a.name.localeCompare(b.name));
+      lifts = '<h3 class="st-h">' + S.lifts + '</h3>' + (rows.length ? '<ul class="lifts">' + rows.map((r, i) =>
+        '<li style="--i:' + i + '"><div class="lf-t"><b>' + esc(r.name) + '</b><span>' + (r.span && r.last !== r.first ? S.since(+(r.last - r.first).toFixed(2), r.span) : '&nbsp;') + '</span></div>' +
+        spark(r.vals.slice(-8)) + '<div class="lf-w"><b>' + fmtW(r.last) + '</b><span>' + S.kg + '</span></div></li>').join('') + '</ul>'
+        : '<p class="st-empty">' + S.noLifts + '</p>');
+    }
+    return '<div class="st-tiles">' + tiles.map((t, i) => '<div class="st-tile" style="--i:' + i + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + icon[t[2]] + '</svg><b data-count="' + t[0] + '">' + num(0) + '</b><span>' + t[1] + '</span></div>').join('') + '</div>' +
+      '<h3 class="st-h">' + S.weeks + '</h3>' +
+      '<div class="hm-wrap"><div class="hm-row hm-head"><span class="hm-wk"></span>' + ORDER.map(id => '<span>' + S.dayShort[id] + '</span>').join('') + '</div>' + grid + '</div>' +
+      '<div class="hm-legend"><span><i class="hm full"></i>' + S.lgDone + '</span><span><i class="hm part"></i>' + S.lgPart + '</span><span><i class="hm r"></i>' + S.lgRest + '</span></div>' + lifts;
+  };
+  const openStats = () => {
+    closeSwitcher();
+    $('#st-title').textContent = S.progress;
+    $('#st-body').innerHTML = statsHTML();
+    $('#st-body').scrollTop = 0;
+    sheet.classList.add('open'); sheet.setAttribute('aria-hidden', 'false'); document.body.classList.add('playing');
+    Sfx.open(); buzz(8);
+    const t0 = performance.now(), els = [...sheet.querySelectorAll('[data-count]')];
+    const run = t => {
+      const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 3);
+      els.forEach(el => { el.textContent = num(Math.round(+el.dataset.count * e)); });
+      if (k < 1) requestAnimationFrame(run);
+    };
+    requestAnimationFrame(run);
+  };
+  const closeStats = () => {
+    if (!sheet.classList.contains('open')) return;
+    sheet.classList.remove('open'); sheet.setAttribute('aria-hidden', 'true');
+    if (!player.classList.contains('open')) document.body.classList.remove('playing');
+    Sfx.close();
+  };
+  $('#stats-btn').addEventListener('click', e => { e.stopPropagation(); openStats(); });
+  sheet.addEventListener('click', e => { if (e.target === sheet || e.target.closest('[data-sclose]')) closeStats(); });
+
+  /* ── Sound toggle ────────────────────── */
+  const paintSound = () => {
+    const b = $('#snd'); b.classList.toggle('off', !store.sound);
+    b.setAttribute('aria-pressed', String(!!store.sound)); b.setAttribute('aria-label', store.sound ? S.soundOn : S.soundOff);
+  };
+  if (store.sound === false) Sfx.setOn(false, true);
+  $('#snd').addEventListener('click', e => {
+    e.stopPropagation();
+    store.sound = !store.sound; save(); Sfx.setOn(store.sound); paintSound();
+    toast(store.sound ? S.soundOn : S.soundOff); buzz(6);
+  });
+
   /* ── Events ──────────────────────────── */
   $('#brand').addEventListener('click', e => {
     e.stopPropagation();
@@ -538,10 +695,13 @@
     if (s) { if (toggleSet(+s.dataset.set)) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); } return; }
     const st = e.target.closest('[data-step]'); if (st) { stepPlayer(+st.dataset.step); return; }
     const sw = e.target.closest('[data-swap]'); if (sw) { setSwap(sw.dataset.swap); return; }
+    if (e.target.closest('[data-hold-stop]')) { cancelHold(); Sfx.close(); return; }
+    if (e.target.closest('[data-hold]')) { if (holdT) { cancelHold(); Sfx.close(); } else startHold(); return; }
     const wb = e.target.closest('[data-wt],[data-wtset]');
     if (wb) {
       const ex = DAYS[cur].ex[pi];
       setWt(ex, wb.dataset.wtset ? +wb.dataset.wtset : (wtShown(ex) || 0) + (+wb.dataset.wt) * wtStep(ex));
+      (wb.dataset.wt === '-1' ? Sfx.down : Sfx.up)();
       syncPlayer(); refreshCard(pi); buzz(6);
       const v = $('#wt-val'); v.classList.remove('bump'); void v.offsetWidth; v.classList.add('bump');
       return;
@@ -549,7 +709,9 @@
     const pb = e.target.closest('[data-panel]');
     if (pb) {
       if (pb.classList.contains('wt-done')) { const ex = DAYS[cur].ex[pi]; if (wtNow(ex) === undefined && wtLast(ex)) { setWt(ex, wtLast(ex)); syncPlayer(); refreshCard(pi); } }
+      cancelHold();
       const id = 'pl-' + pb.dataset.panel, open = !$('#' + id).classList.contains('open');
+      (open ? Sfx.tap : Sfx.close)();
       document.querySelectorAll('.pl-over').forEach(o => o.classList.toggle('open', open && o.id === id));
       document.querySelectorAll('[data-panel]').forEach(b => b.classList.toggle('on', open && b === pb));
       return;
@@ -560,6 +722,7 @@
   addEventListener('keydown', e => {
     const rtl = P.lang === 'ar' ? -1 : 1;
     const dir = e.key === 'ArrowRight' ? rtl : e.key === 'ArrowLeft' ? -rtl : 0;
+    if (sheet.classList.contains('open')) { if (e.key === 'Escape') closeStats(); return; }
     if (player.classList.contains('open')) {
       if (e.key === 'Escape') closePlayer();
       if (dir) stepPlayer(dir);
@@ -587,6 +750,7 @@
 
   /* ── Boot ────────────────────────────── */
   applyProfile();
+  paintSound();
   renderAll();
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => placeGlow(false));
 })();
