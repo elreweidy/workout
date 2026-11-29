@@ -50,8 +50,7 @@ button:focus-visible, a:focus-visible { outline: 2px solid var(--a1); outline-of
 [dir="rtl"] .flip { transform: scaleX(-1); }
 
 /* A single soft wash of the day colour at the top — no glows */
-.bg { position: fixed; inset: 0 0 auto; height: 340px; z-index: 0; pointer-events: none; background: linear-gradient(180deg, var(--tint), rgba(245,245,248,0)); }
-.bg i { display: none; }
+.bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; overflow: hidden; background: linear-gradient(180deg, var(--tint), rgba(245,245,248,0) 340px); }
 
 /* ── Shell ── */
 .app { position: relative; z-index: 1; max-width: 1080px; margin: 0 auto; padding: 0 20px calc(120px + var(--safe-b)); transition: opacity .22s, transform .22s; }
@@ -537,3 +536,22 @@ body.q-on.playing .island { bottom: auto; }
 .qn-chip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .qn-chip.on { background: #ffd166; color: #10372e; }
 #qn-loop.on { background: #4fd1a5; color: #10372e; }
+
+/* ── Cheerful background: drifting colour clouds + floating shapes (behind the cards) ── */
+.blob { position: absolute; display: block; width: 75vmax; height: 75vmax; border-radius: 50%; will-change: transform; }
+.blob.b1 { top: -38vmax; left: -28vmax; background: radial-gradient(circle, color-mix(in srgb, var(--a1) 17%, transparent), transparent 62%); animation: blobA 26s ease-in-out infinite alternate; }
+.blob.b2 { bottom: -42vmax; right: -32vmax; background: radial-gradient(circle, color-mix(in srgb, var(--a2) 20%, transparent), transparent 62%); animation: blobB 33s ease-in-out infinite alternate; }
+@keyframes blobA { 50% { transform: translate(10vmax, 16vmax) scale(1.12); } to { transform: translate(22vmax, 4vmax) scale(.95); } }
+@keyframes blobB { 50% { transform: translate(-12vmax, -8vmax) scale(1.08); } to { transform: translate(-4vmax, -20vmax) scale(1.15); } }
+.fl { position: absolute; bottom: -70px; width: var(--s); height: var(--s); color: var(--a1); opacity: var(--o); animation: floatUp var(--d) linear var(--dl) infinite; will-change: transform; }
+.fl.a2 { color: var(--a2); opacity: calc(var(--o) * 1.3); }
+.fl svg { display: block; width: 100%; height: 100%; animation: sway calc(var(--d) / 5) ease-in-out var(--dl) infinite alternate; }
+@keyframes floatUp { from { transform: translateY(0) rotate(var(--r)); } to { transform: translateY(calc(-100vh - 140px)) rotate(calc(var(--r) + 200deg)); } }
+@keyframes sway { from { transform: translateX(calc(var(--sw) * -1)) scale(.9); } to { transform: translateX(var(--sw)) scale(1.08); } }
+body.playing .bg *, body.swapping .bg * { animation-play-state: paused; }
+/* A soft shine sweeps across the start button now and then. */
+.cta { position: relative; overflow: hidden; }
+.cta::after { content: ''; position: absolute; top: 0; bottom: 0; left: -60%; width: 45%; background: linear-gradient(105deg, transparent, rgba(255,255,255,.38), transparent); transform: skewX(-18deg); animation: shine 5.5s ease-in-out 1.5s infinite; pointer-events: none; }
+.cta.done::after { display: none; }
+@keyframes shine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+@media (prefers-reduced-motion: reduce) { .fl, .cta::after { display: none; } .blob { animation: none; } }

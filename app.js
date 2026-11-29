@@ -170,12 +170,36 @@
     document.body.classList.toggle('ar', ar);
     document.body.dataset.profile = P.id;
     document.title = P.label;
+    paintBg();
     $('#brand-name').textContent = P.brand;
     $('#island-lbl').textContent = S.restLbl;
     $('#ib-skip').textContent = S.skip;
     $('#switcher').innerHTML = Object.values(PROFILES).map(p =>
       '<button role="menuitem" class="sw' + (p.id === P.id ? ' on' : '') + '" data-profile="' + p.id + '" lang="' + p.lang + '" dir="' + (p.lang === 'ar' ? 'rtl' : 'ltr') + '">' +
       '<b>' + esc(p.label) + '</b><span>' + esc(p.desc) + '</span></button>').join('');
+  };
+
+  /* ── Background: slow floating shapes in the day's colours ── */
+  const SHAPES = {
+    circle: '<circle cx="12" cy="12" r="9"/>',
+    ring: '<circle cx="12" cy="12" r="7.5" fill="none" stroke="currentColor" stroke-width="3.5"/>',
+    plus: '<path d="M12 4v16M4 12h16" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linecap="round"/>',
+    tri: '<path d="M12 4.5l8 14h-16z" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"/>',
+    squircle: '<rect x="4" y="4" width="16" height="16" rx="5"/>',
+    spark: '<path d="M12 2.5l2.4 7.1 7.1 2.4-7.1 2.4-2.4 7.1-2.4-7.1L2.5 12l7.1-2.4z"/>',
+    petal: '<path d="M12 2.5c4.5 4.5 4.5 14.5 0 19-4.5-4.5-4.5-14.5 0-19z"/>',
+    heart: '<path d="M12 20.5s-8-4.9-8-10.6A4.5 4.5 0 0 1 12 7.2a4.5 4.5 0 0 1 8 2.7c0 5.7-8 10.6-8 10.6z"/>'
+  };
+  const paintBg = () => {
+    const kinds = P.id === 'gentle' ? ['petal', 'heart', 'circle', 'spark', 'petal', 'ring'] : ['circle', 'ring', 'plus', 'tri', 'squircle', 'spark'];
+    const n = innerWidth < 640 ? 12 : 20, rnd = (a, b) => a + Math.random() * (b - a);
+    let h = '<i class="blob b1"></i><i class="blob b2"></i>';
+    for (let i = 0; i < n; i++) {
+      const dur = rnd(24, 48);
+      h += '<span class="fl' + (i % 3 === 1 ? ' a2' : '') + '" style="left:' + rnd(-2, 96).toFixed(1) + '%;--s:' + Math.round(rnd(12, 34)) + 'px;--d:' + dur.toFixed(1) + 's;--dl:-' + rnd(0, dur).toFixed(1) +
+        's;--r:' + Math.round(rnd(0, 360)) + 'deg;--sw:' + Math.round(rnd(8, 34)) + 'px;--o:' + rnd(0.13, 0.26).toFixed(2) + '"><svg viewBox="0 0 24 24" fill="currentColor">' + SHAPES[kinds[i % kinds.length]] + '</svg></span>';
+    }
+    $('.bg').innerHTML = h;
   };
 
   const switchProfile = id => {
