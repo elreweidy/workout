@@ -361,6 +361,47 @@
     { h: [74, 105], t: -90, hd: 0, ln: [104, AY], lf: [101, AY], an: { a: [90, 2] }, af: { a: [90, 2] } }
   ]});
 
+  // All fours: round the back (head down), then back to a flat back (gaze forward).
+  D('g_catcow', { hl: ['torso'], move: 1.5, hold: 0.4, f: [
+    S(quad, { t: -10, hd: -30 }),
+    S(quad, { h: [76, 95], t: -27, hd: 58 })
+  ]});
+  // Back on the wall, small tuck of the pelvis.
+  D('g_wall_tilt', { hl: ['torso'], eq: [{ k: 'wall', static: true, x: 62 }], move: 1.1, hold: [0.2, 0.8], f: [
+    stand(84, { t: -88, ln: [100, AY], lf: [96, AY], an: { a: [92, 88] }, af: { a: [88, 92] } }),
+    stand(84, { h: [86, 76], t: -93, ln: [100, AY], lf: [96, AY], an: { a: [92, 86] }, af: { a: [88, 90] } })
+  ]});
+  // Front view, seated on the floor, soles together, knees float down and up.
+  const fly = (k, o = {}) => S({ h: [100, 118], t: -90, ls: { th: [0.9, 0.9], sh: [0.85, 0.85] }, ln: { a: [18 + k, 166] }, lf: { a: [162 - k, 14] }, pn: 100, pf: 80, an: [112, 128], af: [88, 128] }, o);
+  D('g_butterfly', { v: 'front', hl: ['th'], eq: [{ k: 'mat', static: true, x: 54, w: 92 }], move: 1.3, hold: 0.3, f: [fly(0), fly(-12)] });
+  // Seated on a chair, hands on the belly; slow breath in and out.
+  const breath = o => fseat(100, S({ an: [106, 90], af: [94, 90] }, o));
+  D('g_breath', { v: 'front', hl: ['torso'], eq: [{ k: 'chair', static: true, x: 80, y: 104, dir: 1, back: false }], move: 2.2, hold: [0.6, 0.8], f: [
+    breath({}),
+    breath({ ts: 1.05, sy: 2, an: [109, 89], af: [91, 89] })
+  ]});
+  D('g_shoulder_rolls', { v: 'front', hl: ['ua'], move: 0.55, hold: 0, f: [
+    fstand(100, { sy: 0 }),
+    fstand(100, { sy: 6 }),
+    fstand(100, { sy: 2, t: -90, an: { a: [84, 88] }, af: { a: [96, 92] } }),
+    fstand(100, { sy: -2 })
+  ]});
+  // Side view, seated on a chair, knees lift in turn.
+  const sm = o => S({ h: [86, 100], t: -90, ln: [110, AY], lf: [106, AY], an: { a: [70, 10] }, af: { a: [70, 10] } }, o);
+  D('g_seated_march', { hl: ['th'], eq: [{ k: 'chair', static: true, x: 58, y: 106, dir: 1, back: false }], move: 0.7, hold: 0.15, f: [
+    sm({}),
+    sm({ ln: { a: [-14, 82] }, an: { a: [60, 0] } }),
+    sm({}),
+    sm({ lf: { a: [-14, 82] } })
+  ]});
+  D('g_side_stretch', { v: 'front', hl: ['torso'], hold: [0.3, 1.2], move: 1.4, f: [
+    fstand(100, { af: { a: [-95, -92] }, an: ['H', 14, -4] }),
+    fstand(100, { t: -76, af: { a: [-48, -22] }, an: ['H', 14, -4] })
+  ]});
+  // Hands on hips, pelvis traces a slow circle over fixed feet.
+  const hc = (x, y, t) => fstand(100, { h: [x, y], t, ln: [114, AY], lf: [86, AY], an: ['H', 15, -6], af: ['H', -15, -6] });
+  D('g_hip_circles', { v: 'front', hl: ['torso', 'th'], move: 0.6, hold: 0, f: [hc(105, 74, -93), hc(100, 77, -90), hc(95, 74, -87), hc(100, 71, -90)] });
+
   /* ── HOME-GYM EXTRAS (swap options) ─── */
   const floorCrunch = { h: [118, 128], ln: [146, AY], lf: [142, AY], kb: [-1, -1] };
   D('weighted_crunch', { hl: ['torso'], eq: [{ k: 'db', side: 'n', ang: 0 }], f: [

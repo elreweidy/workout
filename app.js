@@ -15,7 +15,7 @@
     en: {
       dayShort: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
       dayLong: ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'],
-      type: { warmup: 'Warm-up', main: 'Main', bonus: 'Accessory', abs: 'Core', core: 'Core', posture: 'Posture', stretch: 'Stretch' },
+      type: { warmup: 'Warm-up', main: 'Main', bonus: 'Accessory', abs: 'Core', core: 'Core', posture: 'Posture', stretch: 'Stretch' }, opt: 'Optional',
       today: 'Today', block: 'Block', start: 'Start workout', cont: 'Continue', done: 'Workout complete',
       moves: n => n + ' exercises', mins: n => '~' + n + ' min', week: (a, b) => a + '/' + b,
       sets: 'sets', reps: 'reps', rest: 'rest', how: 'How to', back: 'Back', next: 'Next', finish: 'Finish',
@@ -36,7 +36,8 @@
     ar: {
       dayShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
       dayLong: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
-      type: { warmup: 'إحماء', main: 'أساسي', bonus: 'إضافي', core: 'ثبات', posture: 'قوام', stretch: 'إطالة' },
+      type: { warmup: 'إحماء', main: 'أساسي', bonus: 'إضافي', core: 'ثبات', posture: 'قوام', stretch: 'إطالة' }, opt: 'اختياري',
+      stage: n => 'المرحلة ' + n, stagePick: 'اختاري المرحلة', stageSet: n => 'تم التغيير إلى المرحلة ' + n + ' — التمارين اتعدّلت', optHint: 'التمارين الاختيارية لا تدخل في نسبة الإنجاز',
       today: 'اليوم', block: '', start: 'ابدئي التمرين', cont: 'كمّلي التمرين', done: 'خلصتِ تمرين اليوم',
       moves: n => n + ' تمارين', mins: n => 'حوالي ' + n + ' دقيقة', week: (a, b) => a + '/' + b,
       sets: 'مجموعات', reps: 'العدد', rest: 'راحة', how: 'الطريقة', back: 'رجوع', next: 'التالي', finish: 'انتهيت',
@@ -59,17 +60,17 @@
   const ORDER = [6, 0, 1, 2, 3, 4, 5];               // week starts Saturday
 
   // Raw day plans: slots hold the original exercise; swaps are applied when days are built.
-  const slotsOf = d => (d.rows || []).map(([key, type, sets, reps, rest], i) => ({ uid: d.id + '_' + i, key, type, sets, reps, rest }));
+  const slotsOf = (d, pre) => (d.rows || []).map(([key, type, sets, reps, rest, opt], i) => ({ uid: d.id + (pre || '') + '_' + i, key, type, sets, reps, rest, opt: !!opt }));
   const olympusPlan = PROGRAM.map(d => {
     const m = /^(\w+)\s*([AB])?\s*(?:—\s*(.+))?$/.exec(d.focus) || [];
     const kind = (m[1] || 'rest').toLowerCase();
     return { id: d.id, kind, title: kind[0].toUpperCase() + kind.slice(1), variant: m[2] || '', sub: m[3] ? m[3][0] + m[3].slice(1).toLowerCase() : '', slots: slotsOf(d) };
   });
-  const gentlePlan = GENTLE_DAYS.map(d => ({ id: d.id, kind: d.kind, title: d.title || '', variant: '', sub: d.sub || '', slots: slotsOf(d) }));
+  const gentlePlan = st => gentleDays(st).map(d => ({ id: d.id, kind: d.kind, title: d.title || '', variant: '', sub: d.sub || '', slots: slotsOf(d, '_s' + st) }));
 
   const PROFILES = {
     olympus: { id: 'olympus', lang: 'en', brand: 'OLYMPUS', label: 'Olympus', desc: 'Push · Pull · Legs', plan: olympusPlan, lib: LIB, fams: FAMILIES },
-    gentle:  { id: 'gentle',  lang: 'ar', brand: 'سكينة',   label: 'سكينة',   desc: 'تمارين منزلية هادئة', plan: gentlePlan, lib: GENTLE_LIB, fams: GENTLE_FAMILIES, hijab: true }
+    gentle:  { id: 'gentle',  lang: 'ar', brand: 'سكينة',   label: 'سكينة',   desc: 'تمارين منزلية هادئة', get plan() { return gentlePlan(stageNow()); }, staged: true, lib: GENTLE_LIB, fams: GENTLE_FAMILIES, hijab: true }
   };
 
   /* ── Storage ─────────────────────────── */
@@ -81,6 +82,7 @@
     else { const old = JSON.parse(localStorage.getItem('olympus_v2')); if (old && old.log) for (const k in old.log) store.log['olympus|' + k] = old.log[k]; }
   } catch (e) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
+  const stageNow = () => Math.min(9, Math.max(1, +store.stage || 1));
 
   // ?p=gentle (or ?p=olympus) picks a profile from a shared link.
   const qp = new URLSearchParams(location.search).get('p');
@@ -104,8 +106,8 @@
   const dayProgress = id => {
     const d = DAYS[id]; if (!d || !d.ex.length) return 0;
     let done = 0, total = 0;
-    d.ex.forEach(e => { total += e.sets; done += Math.min(e.sets, setsDone(id, e)); });
-    return done / total;
+    d.ex.forEach(e => { if (e.opt) return; total += e.sets; done += Math.min(e.sets, setsDone(id, e)); });
+    return total ? done / total : 0;
   };
 
   const weekKey = n => { const d = new Date(weekStart); d.setDate(d.getDate() - 7 * n); return ymd(d); };
@@ -113,8 +115,8 @@
     const d = DAYS[id]; if (!d || !d.ex.length) return 0;
     const log = store.log[P.id + '|' + wkey + '|' + id] || {};
     let done = 0, total = 0;
-    d.ex.forEach(e => { total += e.sets; done += Math.min(e.sets, (log[e.uid] || []).filter(Boolean).length); });
-    return done / total;
+    d.ex.forEach(e => { if (e.opt) return; total += e.sets; done += Math.min(e.sets, (log[e.uid] || []).filter(Boolean).length); });
+    return total ? done / total : 0;
   };
 
   let cur = now.getDay();
@@ -122,13 +124,13 @@
 
   /* ── Exercises & swaps ───────────────── */
   const famOf = key => P.fams.find(f => f.keys.includes(key)) || null;
-  const swapKey = slot => { const k = store.swaps[P.id + '|' + slot.uid]; return k && P.lib[k] ? k : slot.key; };
+  const swapKey = slot => { const k = store.swaps[P.id + '|' + slot.uid]; return k && P.lib[k] && (!P.staged || gentleAllowed(stageNow()).has(k)) ? k : slot.key; };
   const makeEx = slot => {
     const key = swapKey(slot), L = P.lib[key], fam = famOf(slot.key);
     const rx = key === slot.key ? [slot.sets, slot.reps, slot.rest] : (L.rx || (fam && fam.rx) || [slot.sets, slot.reps, slot.rest]);
     return {
       uid: slot.uid, key, orig: slot.key, fam, fig: L.fig || key, name: L.name, en: L.en || L.name, t: L.tEn || L.t || '',
-      steps: L.steps, cue: L.cue, type: slot.type, sets: +rx[0] || 1, reps: rx[1], rest: +rx[2] || 0
+      steps: L.steps, cue: L.cue, type: slot.type, opt: slot.opt, sets: +rx[0] || 1, reps: rx[1], rest: +rx[2] || 0
     };
   };
   const buildDays = () => { DAYS = {}; P.plan.forEach(d => { DAYS[d.id] = Object.assign({}, d, { ex: d.slots.map(makeEx) }); }); };
@@ -137,7 +139,8 @@
   const swapOptions = e => {
     if (!e.fam) return [];
     const taken = new Set(DAYS[cur].ex.map(x => x.key));
-    return e.fam.keys.filter(k => k !== e.orig && !taken.has(k) && P.lib[k]).slice(0, 3);
+    const ok = P.staged ? gentleAllowed(stageNow()) : null;
+    return e.fam.keys.filter(k => k !== e.orig && !taken.has(k) && P.lib[k] && (!ok || ok.has(k))).slice(0, 3);
   };
   const ytUrl = e => 'https://www.youtube.com/results?search_query=' +
     encodeURIComponent((P.lang === 'ar' ? e.en + ' women' : e.name + ' proper form') + ' #shorts');
@@ -265,13 +268,29 @@
   const nextTraining = id => { for (let k = 1; k <= 7; k++) { const n = ORDER[(ORDER.indexOf(id) + k) % 7]; if (DAYS[n].ex.length) return DAYS[n]; } };
   const fig = (e, label) => Figures.render(e.fig, { hijab: !!P.hijab, label: label || e.name });
 
+  const stageChip = () => P.staged ? ' <button class="stage-chip" data-stage aria-haspopup="true">' + S.stage(num(stageNow())) + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>' : '';
+  const stagePicker = () => {
+    let pk = $('#stage-pick');
+    if (pk) { pk.remove(); return; }
+    pk = document.createElement('div'); pk.id = 'stage-pick'; pk.className = 'stage-pick'; pk.setAttribute('role', 'dialog');
+    pk.innerHTML = '<p>' + S.stagePick + '</p><div class="sp-grid">' + [1, 2, 3, 4, 5, 6, 7, 8, 9].map(n =>
+      '<button data-st="' + n + '"' + (n === stageNow() ? ' class="on"' : '') + '>' + num(n) + '</button>').join('') + '</div><small>' + S.optHint + '</small>';
+    pk.addEventListener('click', ev => { const b = ev.target.closest('[data-st]'); if (b) setStage(+b.dataset.st); });
+    document.body.append(pk); Sfx.open();
+  };
+  const setStage = n => {
+    const pk = $('#stage-pick'); if (pk) pk.remove();
+    if (n === stageNow()) return;
+    store.stage = n; save(); Sfx.swap(); buzz(10);
+    buildDays(); renderAll(); toast(S.stageSet(num(n)));
+  };
   const paneHTML = id => {
     const d = DAYS[id];
     const when = id === now.getDay() ? S.today : S.dayLong[id];
     if (!d.ex.length) {
       const nx = nextTraining(id);
       return '<section class="hero rest">' +
-        '<div class="kicker">' + when + '</div>' +
+        '<div class="kicker">' + when + stageChip() + '</div>' +
         '<h1 class="title"><span>' + S.restTitle + '</span></h1>' +
         '<p class="sub">' + S.restSub + '</p>' +
         '<div class="breath" aria-hidden="true"><i></i><i></i><i></i><span class="b-in">' + S.breatheIn + '</span><span class="b-out">' + S.breatheOut + '</span></div>' +
@@ -281,7 +300,7 @@
     const p = dayProgress(id), r = 46, c = 2 * Math.PI * r;
     return '<section class="hero">' +
       '<div class="hero-main">' +
-        '<div class="kicker">' + when + (d.variant ? ' · ' + S.block + ' ' + d.variant : '') + '</div>' +
+        '<div class="kicker">' + when + (d.variant ? ' · ' + S.block + ' ' + d.variant : '') + stageChip() + '</div>' +
         '<h1 class="title"><span>' + esc(d.title) + '</span></h1>' +
         '<p class="sub">' + esc(d.sub) + '</p>' +
         '<p class="meta">' + num(S.moves(d.ex.length)) + ' · ' + num(S.mins(estMinutes(d))) + '</p>' +
@@ -289,15 +308,15 @@
       '<div class="ring"><svg viewBox="0 0 100 100" aria-hidden="true"><defs><linearGradient id="rg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="var(--a1)"/><stop offset="1" stop-color="var(--a2)"/></linearGradient></defs>' +
         '<circle cx="50" cy="50" r="' + r + '" class="ring-bg"/><circle cx="50" cy="50" r="' + r + '" class="ring-fg" id="ring-fg" style="stroke-dasharray:' + c + ';stroke-dashoffset:' + c * (1 - p) + '"/></svg>' +
         '<div class="ring-txt"><b id="ring-pct">' + num(Math.round(p * 100)) + '</b><span>%</span></div></div>' +
-      (S.note ? '<p class="note">' + S.note + '</p>' : '') +
+      (P.staged ? '<p class="note">' + esc(GENTLE_NOTES[GENTLE_STAGE[stageNow()].tier]) + '</p>' : S.note ? '<p class="note">' + S.note + '</p>' : '') +
     '</section>' +
     '<ol class="list">' + d.ex.map((e, i) => {
       const n = setsDone(id, e);
-      return '<li class="card' + (n >= e.sets ? ' full' : '') + '" style="--i:' + i + '" data-i="' + i + '">' +
+      return '<li class="card' + (n >= e.sets ? ' full' : '') + (e.opt ? ' optional' : '') + '" style="--i:' + i + '" data-i="' + i + '">' +
         '<button class="card-hit" data-open="' + i + '" aria-label="' + esc(e.name) + '"></button>' +
         '<div class="thumb">' + fig(e) + '</div>' +
         '<div class="card-body">' +
-          '<h3>' + esc(e.name) + '</h3>' +
+          '<h3>' + esc(e.name) + (e.opt ? ' <em class="opt-badge">' + S.opt + '</em>' : '') + '</h3>' +
           '<p class="spec">' + num(e.sets) + ' × ' + esc(e.reps) + (weighted(e) && wtShown(e) ? ' · <b>' + fmtW(wtShown(e)) + ' ' + S.kg + '</b>' : '') + '</p>' +
           '<div class="segs">' + Array.from({ length: e.sets }, (_, k) => '<i' + (k < n ? ' class="on"' : '') + '></i>').join('') + '</div>' +
         '</div>' +
@@ -378,7 +397,7 @@
           '<button class="wt-done" data-panel="wt">' + S.saveW + '</button></div>' : '') +
       '</div>' +
       '<div class="pl-panel">' +
-        '<div class="pl-meta"><span class="tag">' + (S.type[e.type] || '') + '</span><span class="pl-count">' + num(pad2(i + 1)) + ' / ' + num(pad2(d.ex.length)) + '</span></div>' +
+        '<div class="pl-meta"><span><span class="tag">' + (S.type[e.type] || '') + '</span>' + (e.opt ? '<span class="tag tag-opt">' + S.opt + '</span>' : '') + '</span><span class="pl-count">' + num(pad2(i + 1)) + ' / ' + num(pad2(d.ex.length)) + '</span></div>' +
         '<h2 id="pl-name">' + esc(e.name) + '</h2>' +
         '<p class="pl-target">' + esc(prim || '') + (sec ? ' <span>· ' + esc(sec) + '</span>' : '') + '</p>' +
         '<div class="pl-spec' + (W ? ' has-w' : '') + '"><div><b>' + num(e.sets) + '</b><span>' + S.sets + '</span></div>' +
@@ -909,13 +928,14 @@
     sw.classList.toggle('open', open); $('#brand').setAttribute('aria-expanded', open);
   });
   $('#switcher').addEventListener('click', e => { const b = e.target.closest('[data-profile]'); if (b) switchProfile(b.dataset.profile); });
-  document.addEventListener('click', e => { if (!e.target.closest('#switcher')) closeSwitcher(); });
+  document.addEventListener('click', e => { if (!e.target.closest('#switcher')) closeSwitcher(); if (!e.target.closest('#stage-pick, [data-stage]')) { const pk = $('#stage-pick'); if (pk) pk.remove(); } });
 
   $('#rail').addEventListener('click', e => { const b = e.target.closest('.pill'); if (b) goDay(+b.dataset.day); });
 
   $('#pane').addEventListener('click', e => {
     const o = e.target.closest('[data-open]'); if (o) { openPlayer(+o.dataset.open); return; }
     const nx = e.target.closest('.next-up'); if (nx) { goDay(+nx.dataset.day); return; }
+    if (e.target.closest('[data-stage]')) { e.stopPropagation(); stagePicker(); return; }
   });
 
   $('#dock').addEventListener('click', e => {

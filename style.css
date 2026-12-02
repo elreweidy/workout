@@ -555,3 +555,19 @@ body.playing .bg *, body.swapping .bg * { animation-play-state: paused; }
 .cta.done::after { display: none; }
 @keyframes shine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
 @media (prefers-reduced-motion: reduce) { .fl, .cta::after { display: none; } .blob { animation: none; } }
+
+/* ── Stage picker & optional moves ── */
+.stage-chip { display: inline-flex; align-items: center; gap: 2px; margin-inline-start: 6px; padding: 3px 6px 3px 10px; border-radius: 99px; font: inherit; font-size: 12.5px; font-weight: 700; color: var(--a1); background: var(--tint); vertical-align: middle; transition: transform .2s var(--spring); }
+body.ar .stage-chip { padding: 3px 10px 3px 6px; }
+.stage-chip:active { transform: scale(.95); }
+.stage-chip svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.stage-pick { position: fixed; z-index: 70; top: 96px; left: 50%; width: min(330px, calc(100vw - 32px)); transform: translateX(-50%); padding: 16px; border-radius: 22px; background: var(--surface); box-shadow: var(--shadow-lg); animation: fadeUp .3s var(--ease) both; }
+.stage-pick p { margin: 0 0 10px; font-size: 14px; font-weight: 700; }
+.sp-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+.sp-grid button { height: 44px; border-radius: 14px; font: inherit; font-size: 17px; font-weight: 800; color: var(--text); background: var(--soft); transition: background .2s, color .2s, transform .2s var(--spring); }
+.sp-grid button:active { transform: scale(.94); }
+.sp-grid button.on { color: #fff; background: linear-gradient(135deg, var(--a1), var(--a2)); }
+.stage-pick small { display: block; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.opt-badge { display: inline-block; margin-inline-start: 4px; padding: 1px 8px; border-radius: 99px; font-style: normal; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--soft); vertical-align: 2px; }
+.card.optional:not(.full) { background: color-mix(in srgb, var(--surface) 82%, transparent); box-shadow: none; outline: 1.5px dashed color-mix(in srgb, var(--muted) 28%, transparent); outline-offset: -1.5px; }
+.tag.tag-opt { margin-inline-start: 6px; color: var(--muted); background: var(--soft); }
