@@ -28,7 +28,7 @@
       kg: 'kg', weight: 'Weight', lastTime: w => 'Last time ' + w + ' kg', firstTime: 'First time — start light',
       tryUp: w => 'Try ' + w + ' kg', perHand: 'per hand', bar: 'total on the bar', saveW: 'Done',
       soundOn: 'Sound on', soundOff: 'Sound off',
-      progress: 'Progress', streak: 'Day streak', workouts: 'Workouts done', setsWeek: 'Sets this week',
+      saveFail: 'Could not save on this device — check storage space', progress: 'Progress', streak: 'Day streak', workouts: 'Workouts done', setsWeek: 'Sets this week',
       weeks: 'Last 10 weeks', lifts: 'Your weights', noLifts: 'Tap the kg tile during an exercise to start tracking your weights.',
       lgDone: 'Done', lgPart: 'Started', lgRest: 'Rest', since: (d, w) => (d > 0 ? '+' : '') + d + ' kg in ' + w + (w === 1 ? ' week' : ' weeks'),
       timer: 'Timer', ready: 'Get ready', holdLbl: 'Hold', stop: 'Stop', mon: ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']
@@ -37,7 +37,7 @@
       dayShort: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
       dayLong: ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'],
       type: { warmup: 'إحماء', main: 'أساسي', bonus: 'إضافي', core: 'ثبات', posture: 'قوام', stretch: 'إطالة' }, opt: 'اختياري',
-      stage: n => 'المرحلة ' + n, stagePick: 'اختاري المرحلة', stageSet: n => 'تم التغيير إلى المرحلة ' + n + ' — التمارين اتعدّلت', optHint: 'التمارين الاختيارية لا تدخل في نسبة الإنجاز',
+      stage: n => 'المرحلة ' + n, stDay: n => 'يوم ' + n, saveFail: 'تعذّر الحفظ على الجهاز — تأكدي من مساحة التخزين', stagePick: 'اختاري المرحلة', stageSet: n => 'تم التغيير إلى المرحلة ' + n + ' — التمارين اتعدّلت', optHint: 'التمارين الاختيارية لا تدخل في نسبة الإنجاز',
       today: 'اليوم', block: '', start: 'ابدئي التمرين', cont: 'كمّلي التمرين', done: 'خلصتِ تمرين اليوم',
       moves: n => n + ' تمارين', mins: n => 'حوالي ' + n + ' دقيقة', week: (a, b) => a + '/' + b,
       sets: 'مجموعات', reps: 'العدد', rest: 'راحة', how: 'الطريقة', back: 'رجوع', next: 'التالي', finish: 'انتهيت',
@@ -81,12 +81,49 @@
     if (s && s.log) store = Object.assign(store, s, { swaps: s.swaps || {}, wt: s.wt || {} });
     else { const old = JSON.parse(localStorage.getItem('olympus_v2')); if (old && old.log) for (const k in old.log) store.log['olympus|' + k] = old.log[k]; }
   } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
-  const stageNow = () => Math.min(9, Math.max(1, +store.stage || 1));
+  store.done = store.done || {};
+  let saveWarned = false;
+  const save = () => {
+    try { localStorage.setItem(KEY, JSON.stringify(store)); return true; }
+    catch (e) { if (!saveWarned) { saveWarned = true; setTimeout(() => toast(S.saveFail), 0); } return false; }
+  };
+  // Ask the browser not to evict our data when space runs low.
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persisted().then(v => { if (!v) navigator.storage.persist(); }); } catch (e) {}
+  addEventListener('pagehide', save);
+
+  /* ── Stages: follow the calendar from a start date ── */
+  const parseYmd = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? new Date(+m[1], m[2] - 1, +m[3]) : null; };
+  const addMonths = (d, k) => {
+    const y = d.getFullYear(), m = d.getMonth() + k, last = new Date(y, m + 1, 0).getDate();
+    return new Date(y, m, Math.min(d.getDate(), last));
+  };
+  const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  // {stage, day}: whole months since the start date pick the stage; day counts inside it.
+  const stageInfo = () => {
+    const a = parseYmd(store.gs);
+    if (!a) return { stage: Math.min(9, Math.max(1, +store.stage || 1)), day: 0, start: null };
+    const t = today0();
+    let m = (t.getFullYear() - a.getFullYear()) * 12 + t.getMonth() - a.getMonth();
+    if (addMonths(a, m) > t) m--;
+    m = Math.max(0, m);
+    const start = addMonths(a, m), day = Math.round((t - start) / 864e5) + 1;
+    return m >= 9 ? { stage: 9, day: 0, start } : { stage: m + 1, day, start };
+  };
+  const stageNow = () => stageInfo().stage;
+  // Set today as day D of stage N (D defaults to keeping the current day count).
+  const setStageStart = (n, dday) => {
+    const t = today0(), inf = stageInfo();
+    const d = dday || (inf.start && inf.day ? inf.day : 1);
+    const st = new Date(t); st.setDate(st.getDate() - (d - 1));
+    store.gs = ymd(addMonths(st, -(n - 1))); store.stage = n;
+  };
 
   // ?p=gentle (or ?p=olympus) picks a profile from a shared link.
   const qp = new URLSearchParams(location.search).get('p');
-  if (qp && PROFILES[qp]) { store.profile = qp; save(); history.replaceState(null, '', location.pathname); }
+  const qat = /^(\d)-(\d{1,2})$/.exec(new URLSearchParams(location.search).get('at') || '');
+  if (qat && +qat[1] >= 1 && +qat[1] <= 9 && +qat[2] >= 1 && +qat[2] <= 31) { setStageStart(+qat[1], +qat[2]); save(); }
+  if (qp && PROFILES[qp]) { store.profile = qp; save(); }
+  if (qp || qat) history.replaceState(null, '', location.pathname);
 
   let P = PROFILES[store.profile] || PROFILES.olympus;
   let S = STR[P.lang];
@@ -96,7 +133,6 @@
   const weekStart = (() => { const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - ORDER.indexOf(d.getDay())); return d; })();
   const dateOf = id => { const d = new Date(weekStart); d.setDate(d.getDate() + ORDER.indexOf(id)); return d; };
   const wk = ymd(weekStart);
-  Object.keys(store.log).forEach(k => { if ((now - new Date(k.split('|')[1])) / 864e5 > 70) delete store.log[k]; });
 
   const num = v => P.lang === 'ar' ? String(v).replace(/\d/g, c => '٠١٢٣٤٥٦٧٨٩'[c]) : String(v);
   const fmtTime = s => num(Math.floor(s / 60) + ':' + pad2(Math.max(0, Math.floor(s % 60))));
@@ -111,13 +147,54 @@
   };
 
   const weekKey = n => { const d = new Date(weekStart); d.setDate(d.getDate() - 7 * n); return ymd(d); };
+  const dayDate = (wkey, id) => { const d = parseYmd(wkey); d.setDate(d.getDate() + ORDER.indexOf(id)); return ymd(d); };
   const progressAt = (wkey, id) => {
+    const sn = store.done[P.id + '|' + dayDate(wkey, id)];
+    if (sn) return sn[1] ? Math.min(1, sn[0] / sn[1]) : 0;
     const d = DAYS[id]; if (!d || !d.ex.length) return 0;
     const log = store.log[P.id + '|' + wkey + '|' + id] || {};
     let done = 0, total = 0;
     d.ex.forEach(e => { if (e.opt) return; total += e.sets; done += Math.min(e.sets, (log[e.uid] || []).filter(Boolean).length); });
     return total ? done / total : 0;
   };
+
+  // Record how much of a day was done, by date, the moment a set is ticked.
+  const snap = id => {
+    const d = DAYS[id]; if (!d || !d.ex.length) return;
+    let done = 0, total = 0, any = 0;
+    d.ex.forEach(e => { const n = setsDone(id, e); any += n; if (e.opt) return; total += e.sets; done += Math.min(e.sets, n); });
+    const k = P.id + '|' + ymd(dateOf(id));
+    if (any) store.done[k] = [done, total]; else delete store.done[k];
+  };
+
+  // One-time: turn existing logs into dated snapshots so the calendar keeps them.
+  if (!store.mig2) {
+    const OLD = { 6: 12, 1: 12, 3: 11, 5: 10 };
+    Object.keys(store.log).forEach(k => {
+      const [prof, wkey, sid] = k.split('|'), id = +sid, log = store.log[k] || {};
+      if (!parseYmd(wkey)) return;
+      const dk = prof + '|' + dayDate(wkey, id);
+      if (store.done[dk]) return;
+      let done = 0, total = 0, any = 0;
+      if (prof === 'olympus') {
+        const d = olympusPlan.find(x => x.id === id); if (!d) return;
+        d.slots.forEach(sl => { const n = (log[sl.uid] || []).filter(Boolean).length; any += n; total += sl.sets; done += Math.min(sl.sets, n); });
+      } else {
+        Object.keys(log).forEach(u => {
+          const n = (log[u] || []).filter(Boolean).length; if (!n) return; any += n;
+          const m = /_s(\d)_(\d+)$/.exec(u);
+          if (m) { const row = ((gentleDays(+m[1]).find(x => x.id === id) || {}).rows || [])[+m[2]]; if (row && !row[5]) done += Math.min(row[2], n); }
+          else done += n;
+        });
+        const stg = Object.keys(log).map(u => /_s(\d)_/.exec(u)).find(Boolean);
+        if (stg) { const d = gentleDays(+stg[1]).find(x => x.id === id); total = d && d.rows ? d.rows.filter(r => !r[5]).reduce((t, r) => t + r[2], 0) : 0; }
+        else total = OLD[id] || 0;
+        done = Math.min(done, total);
+      }
+      if (any && total) store.done[dk] = [done, total];
+    });
+    store.mig2 = 1; save();
+  }
 
   let cur = now.getDay();
   let pi = -1;            // exercise index open in the player
@@ -268,7 +345,7 @@
   const nextTraining = id => { for (let k = 1; k <= 7; k++) { const n = ORDER[(ORDER.indexOf(id) + k) % 7]; if (DAYS[n].ex.length) return DAYS[n]; } };
   const fig = (e, label) => Figures.render(e.fig, { hijab: !!P.hijab, label: label || e.name });
 
-  const stageChip = () => P.staged ? ' <button class="stage-chip" data-stage aria-haspopup="true">' + S.stage(num(stageNow())) + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>' : '';
+  const stageChip = () => P.staged ? ' <button class="stage-chip" data-stage aria-haspopup="true">' + S.stage(num(stageNow())) + (stageInfo().day ? ' · ' + S.stDay(num(stageInfo().day)) : '') + '<svg viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></svg></button>' : '';
   const stagePicker = () => {
     let pk = $('#stage-pick');
     if (pk) { pk.remove(); return; }
@@ -281,7 +358,7 @@
   const setStage = n => {
     const pk = $('#stage-pick'); if (pk) pk.remove();
     if (n === stageNow()) return;
-    store.stage = n; save(); Sfx.swap(); buzz(10);
+    setStageStart(n); save(); Sfx.swap(); buzz(10);
     buildDays(); renderAll(); toast(S.stageSet(num(n)));
   };
   const paneHTML = id => {
@@ -345,8 +422,11 @@
     const put = () => { pane.innerHTML = html; fitThumbs(pane); };
     if (!dir || reduceMotion) { put(); return; }
     const out = P.lang === 'ar' ? -dir : dir;
-    pane.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-out * 24) + 'px)' }], { duration: 130, easing: 'ease-in' })
-      .onfinish = () => { put(); pane.animate([{ opacity: 0, transform: 'translateX(' + (out * 32) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' }); };
+    // The timer is a fallback: animations may never finish in a background tab.
+    let swapped = false;
+    const fin = () => { if (swapped) return; swapped = true; put(); pane.animate([{ opacity: 0, transform: 'translateX(' + (out * 32) + 'px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.2,.9,.25,1)' }); };
+    pane.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateX(' + (-out * 24) + 'px)' }], { duration: 130, easing: 'ease-in' }).onfinish = fin;
+    setTimeout(fin, 220);
   };
 
   const renderAll = () => { renderHeader(); renderRail(); renderPane(); };
@@ -463,7 +543,7 @@
     const e = DAYS[cur].ex[pi], k = P.id + '|' + e.uid;
     if (key === e.orig) delete store.swaps[k]; else store.swaps[k] = key;
     delete dayLog(cur)[e.uid];
-    save(); buildDays();
+    buildDays(); snap(cur); save();
     const ne = DAYS[cur].ex[pi];
     renderPane(); refreshProgress();
     fillPlayer(pi, 1);
@@ -523,7 +603,7 @@
     while (arr.length < e.sets) arr.push(0);
     const was = dayProgress(cur);
     arr[k] = arr[k] ? 0 : 1;
-    save(); syncPlayer(); refreshProgress();
+    snap(cur); save(); syncPlayer(); refreshProgress();
     if (!arr[k]) { Sfx.unset(); return false; }
     buzz(14);
     if (dayProgress(cur) >= 1 && was < 1) { stopRest(); celebrate(); Sfx.done(); }
@@ -587,7 +667,8 @@
   const wakeLock = async () => { try { if ('wakeLock' in navigator && !lock && document.visibilityState === 'visible') { lock = await navigator.wakeLock.request('screen'); lock.addEventListener('release', () => { lock = null; }); } } catch (e) {} };
   const relaxLock = () => { if (lock && !workoutAwake && !quranAwake) { const l = lock; lock = null; l.release().catch(() => {}); } };
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState !== 'visible') return;
+    if (document.visibilityState !== 'visible') { save(); return; }
+    if (ymd(new Date()) !== ymd(now) && !(qa && !qa.paused)) { location.reload(); return; }
     if (restEnd || quranAwake) wakeLock();
     if (restEnd) drawRest();
   });
@@ -626,7 +707,7 @@
   // Completed training days in a row, counting back from today (rest days don't break it).
   const streakNow = () => {
     let n = 0;
-    for (let k = 0; k < 70; k++) {
+    for (let k = 0; k < 400; k++) {
       const d = new Date(now); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - k);
       const id = d.getDay(); if (!DAYS[id].ex.length) continue;
       const ws = new Date(d); ws.setDate(ws.getDate() - ORDER.indexOf(id));
@@ -691,7 +772,7 @@
     Sfx.open(); buzz(8);
     const t0 = performance.now(), els = [...sheet.querySelectorAll('[data-count]')];
     const run = t => {
-      const k = Math.min(1, (t - t0) / 800), e = 1 - Math.pow(1 - k, 3);
+      const k = Math.max(0, Math.min(1, (t - t0) / 800)), e = 1 - Math.pow(1 - k, 3);
       els.forEach(el => { el.textContent = num(Math.round(+el.dataset.count * e)); });
       if (k < 1) requestAnimationFrame(run);
     };
